@@ -69,7 +69,7 @@ public class FabricFawe implements IFawe {
 
     @Override
     public QueueHandler getQueueHandler() {
-        return null;
+        return new FabricQueueHandler();
     }
 
     @Override

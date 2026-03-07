@@ -5,7 +5,10 @@
   "mixins" : [
     "AccessorServerPlayerEntity",
     "MixinMinecraftServer",
-    "MixinServerGamePacketListenerImpl"
+    "MixinServerGamePacketListenerImpl",
+    "accessor.LevelChunkSectionAccessor",
+    "accessor.PalettedContainerAccessor",
+    "accessor.PalettedContainerDataAccessor"
   ],
   "server" : [
   ],
