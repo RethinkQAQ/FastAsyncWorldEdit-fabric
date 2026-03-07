@@ -19,21 +19,14 @@
 
 package com.sk89q.worldedit.fabric.mixin;
 
-import com.sk89q.worldedit.fabric.MutableBiomeArray;
-import com.sk89q.worldedit.internal.util.BiomeMath;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.source.BiomeArray;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(BiomeArray.class)
-public abstract class MixinBiomeArray implements MutableBiomeArray {
+public abstract class MixinBiomeArray {
 
-    @Shadow
+    /*@Shadow
     private Biome[] data;
 
     @Override
     public void setBiome(int x, int y, int z, Biome biome) {
         this.data[BiomeMath.computeBiomeIndex(x, y, z)] = biome;
-    }
+    }*/
 }

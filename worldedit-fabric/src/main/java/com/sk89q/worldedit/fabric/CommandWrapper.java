@@ -19,9 +19,6 @@
 
 package com.sk89q.worldedit.fabric;
 
-import static com.sk89q.worldedit.fabric.FabricAdapter.adaptPlayer;
-import static net.minecraft.server.command.CommandManager.argument;
-import static net.minecraft.server.command.CommandManager.literal;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.brigadier.Command;
@@ -38,9 +35,7 @@ import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.event.platform.CommandSuggestionEvent;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.internal.util.Substring;
-import net.minecraft.entity.Entity;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.commands.CommandSourceStack;
 import org.enginehub.piston.inject.InjectedValueStore;
 import org.enginehub.piston.inject.Key;
 import org.enginehub.piston.inject.MapBackedValueStore;
@@ -50,27 +45,29 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
+import static com.sk89q.worldedit.fabric.FabricAdapter.adaptCommandSource;
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
 
 public final class CommandWrapper {
 
     private CommandWrapper() {
     }
 
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher, org.enginehub.piston.Command command) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, org.enginehub.piston.Command command) {
         ImmutableList.Builder<String> aliases = ImmutableList.builder();
         aliases.add(command.getName()).addAll(command.getAliases());
 
-        Command<ServerCommandSource> commandRunner =
-                ctx -> {
-                    WorldEdit.getInstance().getEventBus().post(new com.sk89q.worldedit.event.platform.CommandEvent(
-                            adaptPlayer(ctx.getSource().getPlayer()),
-                            ctx.getInput()
-                    ));
-                    return 0;
-                };
+        Command<CommandSourceStack> commandRunner = ctx -> {
+            WorldEdit.getInstance().getEventBus().post(new com.sk89q.worldedit.event.platform.CommandEvent(
+                    adaptCommandSource(ctx.getSource()),
+                    "/" + ctx.getInput()
+            ));
+            return 0;
+        };
 
         for (String alias : aliases.build()) {
-            LiteralArgumentBuilder<ServerCommandSource> base = literal(alias).executes(commandRunner)
+            LiteralArgumentBuilder<CommandSourceStack> base = literal(alias).executes(commandRunner)
                     .then(argument("args", StringArgumentType.greedyString())
                             .suggests(CommandWrapper::suggest)
                             .executes(commandRunner));
@@ -81,23 +78,18 @@ public final class CommandWrapper {
         }
     }
 
-    private static Predicate<ServerCommandSource> requirementsFor(org.enginehub.piston.Command mapping) {
+    private static Predicate<CommandSourceStack> requirementsFor(org.enginehub.piston.Command mapping) {
         return ctx -> {
-            final Entity entity = ctx.getEntity();
-            if (!(entity instanceof ServerPlayerEntity)) {
-                return true;
-            }
-            final Actor actor = FabricAdapter.adaptPlayer(((ServerPlayerEntity) entity));
             InjectedValueStore store = MapBackedValueStore.create();
+            final Actor actor = FabricAdapter.adaptCommandSource(ctx);
             store.injectValue(Key.of(Actor.class), context -> Optional.of(actor));
             return mapping.getCondition().satisfied(store);
         };
     }
 
-    private static CompletableFuture<Suggestions> suggest(CommandContext<ServerCommandSource> context,
-            SuggestionsBuilder builder) throws CommandSyntaxException {
+    private static CompletableFuture<Suggestions> suggest(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
         CommandSuggestionEvent event = new CommandSuggestionEvent(
-                FabricAdapter.adaptPlayer(context.getSource().getPlayer()),
+                FabricAdapter.adaptCommandSource(context.getSource()),
                 builder.getInput()
         );
         WorldEdit.getInstance().getEventBus().post(event);
@@ -125,5 +117,4 @@ public final class CommandWrapper {
                 Suggestions.create(builder.getInput(), result.build())
         );
     }
-
 }

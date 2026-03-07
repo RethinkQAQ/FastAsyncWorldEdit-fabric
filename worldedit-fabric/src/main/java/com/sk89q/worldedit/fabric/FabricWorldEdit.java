@@ -22,22 +22,32 @@ package com.sk89q.worldedit.fabric;
 import com.mojang.brigadier.CommandDispatcher;
 import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.command.util.PermissionCondition;
 import com.sk89q.worldedit.event.platform.PlatformReadyEvent;
+import com.sk89q.worldedit.event.platform.PlatformUnreadyEvent;
+import com.sk89q.worldedit.event.platform.PlatformsRegisteredEvent;
 import com.sk89q.worldedit.event.platform.SessionIdleEvent;
 import com.sk89q.worldedit.extension.platform.Capability;
 import com.sk89q.worldedit.extension.platform.Platform;
 import com.sk89q.worldedit.extension.platform.PlatformManager;
 import com.sk89q.worldedit.fabric.net.handler.WECUIPacketHandler;
 import com.sk89q.worldedit.internal.anvil.ChunkDeleter;
+import com.sk89q.worldedit.internal.event.InteractionDebouncer;
+import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.util.Location;
+import com.sk89q.worldedit.util.lifecycle.Lifecycled;
+import com.sk89q.worldedit.util.lifecycle.SimpleLifecycled;
+import com.sk89q.worldedit.world.biome.BiomeCategory;
 import com.sk89q.worldedit.world.biome.BiomeType;
 import com.sk89q.worldedit.world.block.BlockCategory;
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.entity.EntityType;
+import com.sk89q.worldedit.world.generation.ConfiguredFeatureType;
+import com.sk89q.worldedit.world.generation.StructureType;
 import com.sk89q.worldedit.world.item.ItemCategory;
 import com.sk89q.worldedit.world.item.ItemType;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -46,30 +56,42 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayNetworkHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.tag.BlockTags;
-import net.minecraft.tag.ItemTags;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.registry.Registry;
-import net.minecraft.world.World;
-import org.apache.logging.log4j.LogManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.BlockHitResult;
 import org.apache.logging.log4j.Logger;
+import org.enginehub.piston.Command;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.sk89q.worldedit.fabric.FabricAdapter.adaptPlayer;
@@ -80,14 +102,41 @@ import static com.sk89q.worldedit.internal.anvil.ChunkDeleter.DELCHUNKS_FILE_NAM
  */
 public class FabricWorldEdit implements ModInitializer {
 
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
     public static final String MOD_ID = "worldedit";
     public static final String CUI_PLUGIN_CHANNEL = "cui";
+    public MinecraftServer server;
+
+    public static final Lifecycled<MinecraftServer> LIFECYCLED_SERVER;
+
+    static {
+        SimpleLifecycled<MinecraftServer> lifecycledServer = SimpleLifecycled.invalid();
+        ServerLifecycleEvents.SERVER_STARTED.register(lifecycledServer::newValue);
+        ServerLifecycleEvents.SERVER_STOPPING.register(__ -> lifecycledServer.invalidate());
+        LIFECYCLED_SERVER = lifecycledServer;
+    }
+
+    /**
+     * {@return current server's registry access} Not for long-term storage.
+     */
+    public static RegistryAccess registryAccess() {
+        return LIFECYCLED_SERVER.valueOrThrow().registryAccess();
+    }
+
+    /**
+     * {@return current server's registry} Not for long-term storage.
+     *
+     * @param key the registry key
+     */
+    public static <T> Registry<T> getRegistry(ResourceKey<Registry<T>> key) {
+        return LIFECYCLED_SERVER.valueOrThrow().registryAccess().registryOrThrow(key);
+    }
 
     private FabricPermissionsProvider provider;
 
     public static FabricWorldEdit inst;
 
+    private InteractionDebouncer debouncer;
     private FabricPlatform platform;
     private FabricConfiguration config;
     private Path workingDir;
@@ -101,7 +150,7 @@ public class FabricWorldEdit implements ModInitializer {
     @Override
     public void onInitialize() {
         this.container = FabricLoader.getInstance().getModContainer("worldedit").orElseThrow(
-            () -> new IllegalStateException("WorldEdit mod missing in Fabric")
+                () -> new IllegalStateException("WorldEdit mod missing in Fabric")
         );
 
         // Setup working directory
@@ -113,6 +162,13 @@ public class FabricWorldEdit implements ModInitializer {
                 throw new UncheckedIOException(e);
             }
         }
+        this.platform = new FabricPlatform(this);
+        debouncer = new InteractionDebouncer(platform);
+
+        WorldEdit.getInstance().getPlatformManager().register(platform);
+
+        config = new FabricConfiguration(this);
+        this.provider = getInitialPermissionsProvider();
 
         WECUIPacketHandler.init();
 
@@ -128,30 +184,26 @@ public class FabricWorldEdit implements ModInitializer {
         LOGGER.info("WorldEdit for Fabric (version " + getInternalVersion() + ") is loaded");
     }
 
-    private void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher, boolean dedicated) {
+    private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment) {
+        WorldEdit.getInstance().getEventBus().post(new PlatformsRegisteredEvent());
         PlatformManager manager = WorldEdit.getInstance().getPlatformManager();
-        if (manager.getPlatforms().isEmpty()) {
-            // We'll register as part of our platform initialization later.
-            return;
-        }
-
-        // This is a re-register (due to /reload), we must add our commands now
-
         Platform commandsPlatform = manager.queryCapability(Capability.USER_COMMANDS);
         if (commandsPlatform != platform || !platform.isHookingEvents()) {
-            // We're not in control of commands/events -- do not re-register.
+            // We're not in control of commands/events -- do not register.
             return;
         }
-        platform.setNativeDispatcher(dispatcher);
-        platform.registerCommands(manager.getPlatformCommandManager().getCommandManager());
-    }
 
-    private void setupPlatform(MinecraftServer server) {
-        this.platform = new FabricPlatform(this, server);
-
-        WorldEdit.getInstance().getPlatformManager().register(platform);
-
-        this.provider = getInitialPermissionsProvider();
+        List<Command> commands = manager.getPlatformCommandManager().getCommandManager()
+                .getAllCommands().toList();
+        for (Command command : commands) {
+            CommandWrapper.register(dispatcher, command);
+            Set<String> perms = command.getCondition().as(PermissionCondition.class)
+                    .map(PermissionCondition::getPermissions)
+                    .orElseGet(Collections::emptySet);
+            if (!perms.isEmpty()) {
+                perms.forEach(getPermissionsProvider()::registerPermission);
+            }
+        }
     }
 
     private FabricPermissionsProvider getInitialPermissionsProvider() {
@@ -166,44 +218,72 @@ public class FabricWorldEdit implements ModInitializer {
 
     private void setupRegistries(MinecraftServer server) {
         // Blocks
-        for (Identifier name : Registry.BLOCK.getIds()) {
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.BLOCK).keySet()) {
             if (BlockType.REGISTRY.get(name.toString()) == null) {
                 BlockType.REGISTRY.register(name.toString(), new BlockType(name.toString(),
-                    input -> FabricAdapter.adapt(FabricAdapter.adapt(input.getBlockType()).getDefaultState())));
+                        input -> FabricAdapter.adapt(FabricAdapter.adapt(input.getBlockType()).defaultBlockState())));
             }
         }
         // Items
-        for (Identifier name : Registry.ITEM.getIds()) {
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.ITEM).keySet()) {
             if (ItemType.REGISTRY.get(name.toString()) == null) {
                 ItemType.REGISTRY.register(name.toString(), new ItemType(name.toString()));
             }
         }
         // Entities
-        for (Identifier name : Registry.ENTITY_TYPE.getIds()) {
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.ENTITY_TYPE).keySet()) {
             if (EntityType.REGISTRY.get(name.toString()) == null) {
                 EntityType.REGISTRY.register(name.toString(), new EntityType(name.toString()));
             }
         }
         // Biomes
-        for (Identifier name : server.getRegistryManager().get(Registry.BIOME_KEY).getIds()) {
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.BIOME).keySet()) {
             if (BiomeType.REGISTRY.get(name.toString()) == null) {
                 BiomeType.REGISTRY.register(name.toString(), new BiomeType(name.toString()));
             }
         }
         // Tags
-        for (Identifier name : BlockTags.getTagGroup().getTagIds()) {
+        server.registryAccess().registryOrThrow(Registries.BLOCK).getTagNames().map(TagKey::location).forEach(name -> {
             if (BlockCategory.REGISTRY.get(name.toString()) == null) {
                 BlockCategory.REGISTRY.register(name.toString(), new BlockCategory(name.toString()));
             }
-        }
-        for (Identifier name : ItemTags.getTagGroup().getTagIds()) {
+        });
+        server.registryAccess().registryOrThrow(Registries.ITEM).getTagNames().map(TagKey::location).forEach(name -> {
             if (ItemCategory.REGISTRY.get(name.toString()) == null) {
                 ItemCategory.REGISTRY.register(name.toString(), new ItemCategory(name.toString()));
+            }
+        });
+        Registry<Biome> biomeRegistry = server.registryAccess().registryOrThrow(Registries.BIOME);
+        biomeRegistry.getTagNames().forEach(tagKey -> {
+            String key = tagKey.location().toString();
+            if (BiomeCategory.REGISTRY.get(key) == null) {
+                BiomeCategory.REGISTRY.register(key, new BiomeCategory(
+                        key,
+                        () -> biomeRegistry.getTag(tagKey)
+                                .stream()
+                                .flatMap(HolderSet.Named::stream)
+                                .map(Holder::value)
+                                .map(FabricAdapter::adapt)
+                                .collect(Collectors.toSet()))
+                );
+            }
+        });
+        // Features
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).keySet()) {
+            if (ConfiguredFeatureType.REGISTRY.get(name.toString()) == null) {
+                ConfiguredFeatureType.REGISTRY.register(name.toString(), new ConfiguredFeatureType(name.toString()));
+            }
+        }
+        // Structures
+        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.STRUCTURE).keySet()) {
+            if (StructureType.REGISTRY.get(name.toString()) == null) {
+                StructureType.REGISTRY.register(name.toString(), new StructureType(name.toString()));
             }
         }
     }
 
     private void onStartingServer(MinecraftServer minecraftServer) {
+        server = minecraftServer;
         final Path delChunks = workingDir.resolve(DELCHUNKS_FILE_NAME);
         if (Files.exists(delChunks)) {
             ChunkDeleter.runFromFile(delChunks, true);
@@ -211,39 +291,34 @@ public class FabricWorldEdit implements ModInitializer {
     }
 
     private void onStartServer(MinecraftServer minecraftServer) {
-        FabricAdapter.setServer(minecraftServer);
-        setupPlatform(minecraftServer);
         setupRegistries(minecraftServer);
 
         config = new FabricConfiguration(this);
         config.load();
-        WorldEdit.getInstance().getEventBus().post(new PlatformReadyEvent());
-        minecraftServer.reloadResources(
-            minecraftServer.getDataPackManager().getEnabledNames()
-        );
+        WorldEdit.getInstance().getEventBus().post(new PlatformReadyEvent(platform));
     }
 
     private void onStopServer(MinecraftServer minecraftServer) {
         WorldEdit worldEdit = WorldEdit.getInstance();
         worldEdit.getSessionManager().unload();
-        worldEdit.getPlatformManager().unregister(platform);
+        WorldEdit.getInstance().getEventBus().post(new PlatformUnreadyEvent(platform));
     }
 
-    private boolean shouldSkip() {
-        if (platform == null) {
-            return true;
-        }
-
-        return !platform.isHookingEvents(); // We have to be told to catch these events
+    private boolean skipEvents() {
+        return platform == null || !platform.isHookingEvents();
     }
 
-    private ActionResult onLeftClickBlock(PlayerEntity playerEntity, World world, Hand hand, BlockPos blockPos, Direction direction) {
-        if (shouldSkip() || hand == Hand.OFF_HAND || world.isClient) {
-            return ActionResult.PASS;
+    private boolean skipInteractionEvent(Player player, InteractionHand hand) {
+        return skipEvents() || hand != InteractionHand.MAIN_HAND || player.level().isClientSide || !(player instanceof ServerPlayer);
+    }
+
+    private InteractionResult onLeftClickBlock(Player playerEntity, Level world, InteractionHand hand, BlockPos blockPos, Direction direction) {
+        if (skipInteractionEvent(playerEntity, hand)) {
+            return InteractionResult.PASS;
         }
 
         WorldEdit we = WorldEdit.getInstance();
-        FabricPlayer player = adaptPlayer((ServerPlayerEntity) playerEntity);
+        FabricPlayer player = adaptPlayer((ServerPlayer) playerEntity);
         FabricWorld localWorld = getWorld(world);
         Location pos = new Location(localWorld,
                 blockPos.getX(),
@@ -252,62 +327,73 @@ public class FabricWorldEdit implements ModInitializer {
         );
         com.sk89q.worldedit.util.Direction weDirection = FabricAdapter.adaptEnumFacing(direction);
 
-        if (we.handleBlockLeftClick(player, pos, weDirection)) {
-            return ActionResult.SUCCESS;
-        }
+        boolean result = we.handleBlockLeftClick(player, pos, weDirection) || we.handleArmSwing(player);
+        debouncer.setLastInteraction(player, result);
 
-        if (we.handleArmSwing(player)) {
-            return ActionResult.SUCCESS;
-        }
-
-        return ActionResult.PASS;
+        return result ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
-    private ActionResult onRightClickBlock(PlayerEntity playerEntity, World world, Hand hand, BlockHitResult blockHitResult) {
-        if (shouldSkip() || hand == Hand.OFF_HAND || world.isClient) {
-            return ActionResult.PASS;
+    private InteractionResult onRightClickBlock(Player playerEntity, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
+        if (skipInteractionEvent(playerEntity, hand)) {
+            return InteractionResult.PASS;
         }
 
         WorldEdit we = WorldEdit.getInstance();
-        FabricPlayer player = adaptPlayer((ServerPlayerEntity) playerEntity);
+        FabricPlayer player = adaptPlayer((ServerPlayer) playerEntity);
         FabricWorld localWorld = getWorld(world);
         Location pos = new Location(localWorld,
                 blockHitResult.getBlockPos().getX(),
                 blockHitResult.getBlockPos().getY(),
                 blockHitResult.getBlockPos().getZ()
         );
-        com.sk89q.worldedit.util.Direction direction = FabricAdapter.adaptEnumFacing(blockHitResult.getSide());
+        com.sk89q.worldedit.util.Direction direction = FabricAdapter.adaptEnumFacing(blockHitResult.getDirection());
 
-        if (we.handleBlockRightClick(player, pos, direction)) {
-            return ActionResult.SUCCESS;
-        }
+        boolean result = we.handleBlockRightClick(player, pos, direction) || we.handleRightClick(player);
+        debouncer.setLastInteraction(player, result);
 
-        if (we.handleRightClick(player)) {
-            return ActionResult.SUCCESS;
-        }
-
-        return ActionResult.PASS;
+        return result ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
-    private TypedActionResult<ItemStack> onRightClickAir(PlayerEntity playerEntity, World world, Hand hand) {
-        ItemStack stackInHand = playerEntity.getStackInHand(hand);
-        if (shouldSkip() || hand == Hand.OFF_HAND || world.isClient) {
-            return TypedActionResult.pass(stackInHand);
+    public void onLeftClickAir(ServerPlayer playerEntity, InteractionHand hand) {
+        if (skipInteractionEvent(playerEntity, hand)) {
+            return;
         }
 
         WorldEdit we = WorldEdit.getInstance();
-        FabricPlayer player = adaptPlayer((ServerPlayerEntity) playerEntity);
+        FabricPlayer player = adaptPlayer(playerEntity);
 
-        if (we.handleRightClick(player)) {
-            return TypedActionResult.success(stackInHand);
+        Optional<Boolean> previousResult = debouncer.getDuplicateInteractionResult(player);
+        if (previousResult.isPresent()) {
+            return;
         }
 
-        return TypedActionResult.pass(stackInHand);
+        boolean result = we.handleArmSwing(player);
+        debouncer.setLastInteraction(player, result);
     }
 
-    // TODO Pass empty left click to server
+    private InteractionResultHolder<ItemStack> onRightClickAir(Player playerEntity, Level world, InteractionHand hand) {
+        ItemStack stackInHand = playerEntity.getItemInHand(hand);
+        if (skipInteractionEvent(playerEntity, hand)) {
+            return InteractionResultHolder.pass(stackInHand);
+        }
 
-    private void onPlayerDisconnect(ServerPlayNetworkHandler handler, MinecraftServer server) {
+        WorldEdit we = WorldEdit.getInstance();
+        FabricPlayer player = adaptPlayer((ServerPlayer) playerEntity);
+
+        Optional<Boolean> previousResult = debouncer.getDuplicateInteractionResult(player);
+        if (previousResult.isPresent()) {
+            return previousResult.get() ? InteractionResultHolder.success(stackInHand) : InteractionResultHolder.pass(stackInHand);
+        }
+
+        boolean result = we.handleRightClick(player);
+        debouncer.setLastInteraction(player, result);
+
+        return result ? InteractionResultHolder.success(stackInHand) : InteractionResultHolder.pass(stackInHand);
+    }
+
+    private void onPlayerDisconnect(ServerGamePacketListenerImpl handler, MinecraftServer server) {
+        debouncer.clearInteraction(adaptPlayer(handler.player));
+
         WorldEdit.getInstance().getEventBus()
                 .post(new SessionIdleEvent(new FabricPlayer.SessionKeyImpl(handler.player)));
     }
@@ -327,7 +413,7 @@ public class FabricWorldEdit implements ModInitializer {
      * @param player the player
      * @return the session
      */
-    public LocalSession getSession(ServerPlayerEntity player) {
+    public LocalSession getSession(ServerPlayer player) {
         checkNotNull(player);
         return WorldEdit.getInstance().getSessionManager().get(adaptPlayer(player));
     }
@@ -338,7 +424,7 @@ public class FabricWorldEdit implements ModInitializer {
      * @param world the world
      * @return the WorldEdit world
      */
-    public FabricWorld getWorld(World world) {
+    public FabricWorld getWorld(Level world) {
         checkNotNull(world);
         return new FabricWorld(world);
     }

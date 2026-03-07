@@ -19,26 +19,24 @@
 
 package com.sk89q.worldedit.fabric.internal;
 
-import com.sk89q.jnbt.ByteArrayTag;
-import com.sk89q.jnbt.ByteTag;
-import com.sk89q.jnbt.CompoundTag;
-import com.sk89q.jnbt.DoubleTag;
-import com.sk89q.jnbt.EndTag;
-import com.sk89q.jnbt.FloatTag;
-import com.sk89q.jnbt.IntArrayTag;
-import com.sk89q.jnbt.IntTag;
-import com.sk89q.jnbt.ListTag;
-import com.sk89q.jnbt.LongTag;
-import com.sk89q.jnbt.ShortTag;
-import com.sk89q.jnbt.StringTag;
-import com.sk89q.jnbt.Tag;
+import org.enginehub.linbus.common.LinTagId;
+import org.enginehub.linbus.tree.LinByteArrayTag;
+import org.enginehub.linbus.tree.LinByteTag;
+import org.enginehub.linbus.tree.LinCompoundTag;
+import org.enginehub.linbus.tree.LinDoubleTag;
+import org.enginehub.linbus.tree.LinEndTag;
+import org.enginehub.linbus.tree.LinFloatTag;
+import org.enginehub.linbus.tree.LinIntArrayTag;
+import org.enginehub.linbus.tree.LinIntTag;
+import org.enginehub.linbus.tree.LinListTag;
+import org.enginehub.linbus.tree.LinLongArrayTag;
+import org.enginehub.linbus.tree.LinLongTag;
+import org.enginehub.linbus.tree.LinShortTag;
+import org.enginehub.linbus.tree.LinStringTag;
+import org.enginehub.linbus.tree.LinTag;
+import org.enginehub.linbus.tree.LinTagType;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 
 /**
@@ -49,102 +47,92 @@ public final class NBTConverter {
     private NBTConverter() {
     }
 
-    public static net.minecraft.nbt.Tag toNative(Tag tag) {
-        if (tag instanceof IntArrayTag) {
-            return toNative((IntArrayTag) tag);
-
-        } else if (tag instanceof ListTag) {
-            return toNative((ListTag) tag);
-
-        } else if (tag instanceof LongTag) {
-            return toNative((LongTag) tag);
-
-        } else if (tag instanceof StringTag) {
-            return toNative((StringTag) tag);
-
-        } else if (tag instanceof IntTag) {
-            return toNative((IntTag) tag);
-
-        } else if (tag instanceof ByteTag) {
-            return toNative((ByteTag) tag);
-
-        } else if (tag instanceof ByteArrayTag) {
-            return toNative((ByteArrayTag) tag);
-
-        } else if (tag instanceof CompoundTag) {
-            return toNative((CompoundTag) tag);
-
-        } else if (tag instanceof FloatTag) {
-            return toNative((FloatTag) tag);
-
-        } else if (tag instanceof ShortTag) {
-            return toNative((ShortTag) tag);
-
-        } else if (tag instanceof DoubleTag) {
-            return toNative((DoubleTag) tag);
+    public static net.minecraft.nbt.Tag toNative(LinTag<?> tag) {
+        if (tag instanceof LinIntArrayTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinListTag<?> t) {
+            return toNative(t);
+        } else if (tag instanceof LinLongTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinLongArrayTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinStringTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinIntTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinByteTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinByteArrayTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinCompoundTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinFloatTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinShortTag t) {
+            return toNative(t);
+        } else if (tag instanceof LinDoubleTag t) {
+            return toNative(t);
         } else {
             throw new IllegalArgumentException("Can't convert tag of type " + tag.getClass().getCanonicalName());
         }
     }
 
-    public static net.minecraft.nbt.IntArrayTag toNative(IntArrayTag tag) {
-        int[] value = tag.getValue();
+    public static net.minecraft.nbt.IntArrayTag toNative(LinIntArrayTag tag) {
+        int[] value = tag.value();
         return new net.minecraft.nbt.IntArrayTag(Arrays.copyOf(value, value.length));
     }
 
-    public static net.minecraft.nbt.ListTag toNative(ListTag tag) {
+    public static net.minecraft.nbt.ListTag toNative(LinListTag<?> tag) {
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-        for (Tag child : tag.getValue()) {
-            if (child instanceof EndTag) {
-                continue;
-            }
+        for (LinTag<?> child : tag.value()) {
             list.add(toNative(child));
         }
         return list;
     }
 
-    public static net.minecraft.nbt.LongTag toNative(LongTag tag) {
-        return new net.minecraft.nbt.LongTag(tag.getValue());
+    public static net.minecraft.nbt.LongTag toNative(LinLongTag tag) {
+        return net.minecraft.nbt.LongTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.StringTag toNative(StringTag tag) {
-        return new net.minecraft.nbt.StringTag(tag.getValue());
+    public static net.minecraft.nbt.LongArrayTag toNative(LinLongArrayTag tag) {
+        return new net.minecraft.nbt.LongArrayTag(tag.value().clone());
     }
 
-    public static net.minecraft.nbt.IntTag toNative(IntTag tag) {
-        return new net.minecraft.nbt.IntTag(tag.getValue());
+    public static net.minecraft.nbt.StringTag toNative(LinStringTag tag) {
+        return net.minecraft.nbt.StringTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.ByteTag toNative(ByteTag tag) {
-        return new net.minecraft.nbt.ByteTag(tag.getValue());
+    public static net.minecraft.nbt.IntTag toNative(LinIntTag tag) {
+        return net.minecraft.nbt.IntTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.ByteArrayTag toNative(ByteArrayTag tag) {
-        byte[] value = tag.getValue();
-        return new net.minecraft.nbt.ByteArrayTag(Arrays.copyOf(value, value.length));
+    public static net.minecraft.nbt.ByteTag toNative(LinByteTag tag) {
+        return net.minecraft.nbt.ByteTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.CompoundTag toNative(CompoundTag tag) {
+    public static net.minecraft.nbt.ByteArrayTag toNative(LinByteArrayTag tag) {
+        return new net.minecraft.nbt.ByteArrayTag(tag.value().clone());
+    }
+
+    public static net.minecraft.nbt.CompoundTag toNative(LinCompoundTag tag) {
         net.minecraft.nbt.CompoundTag compound = new net.minecraft.nbt.CompoundTag();
-        for (Entry<String, Tag<?, ?>> child : tag.getValue().entrySet()) {
-            compound.put(child.getKey(), toNative(child.getValue()));
-        }
+        tag.value().forEach((key, value) -> compound.put(key, toNative(value)));
         return compound;
     }
 
-    public static net.minecraft.nbt.FloatTag toNative(FloatTag tag) {
-        return new net.minecraft.nbt.FloatTag(tag.getValue());
+    public static net.minecraft.nbt.FloatTag toNative(LinFloatTag tag) {
+        return net.minecraft.nbt.FloatTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.ShortTag toNative(ShortTag tag) {
-        return new net.minecraft.nbt.ShortTag(tag.getValue());
+    public static net.minecraft.nbt.ShortTag toNative(LinShortTag tag) {
+        return net.minecraft.nbt.ShortTag.valueOf(tag.value());
     }
 
-    public static net.minecraft.nbt.DoubleTag toNative(DoubleTag tag) {
-        return new net.minecraft.nbt.DoubleTag(tag.getValue());
+    public static net.minecraft.nbt.DoubleTag toNative(LinDoubleTag tag) {
+        return net.minecraft.nbt.DoubleTag.valueOf(tag.value());
     }
 
-    public static Tag fromNative(net.minecraft.nbt.Tag other) {
+    public static LinTag<?> fromNative(net.minecraft.nbt.Tag other) {
         if (other instanceof net.minecraft.nbt.IntArrayTag) {
             return fromNative((net.minecraft.nbt.IntArrayTag) other);
 
@@ -156,6 +144,9 @@ public final class NBTConverter {
 
         } else if (other instanceof net.minecraft.nbt.LongTag) {
             return fromNative((net.minecraft.nbt.LongTag) other);
+
+        } else if (other instanceof net.minecraft.nbt.LongArrayTag) {
+            return fromNative((net.minecraft.nbt.LongArrayTag) other);
 
         } else if (other instanceof net.minecraft.nbt.StringTag) {
             return fromNative((net.minecraft.nbt.StringTag) other);
@@ -185,68 +176,68 @@ public final class NBTConverter {
         }
     }
 
-    public static IntArrayTag fromNative(net.minecraft.nbt.IntArrayTag other) {
-        int[] value = other.getIntArray();
-        return new IntArrayTag(Arrays.copyOf(value, value.length));
+    public static LinIntArrayTag fromNative(net.minecraft.nbt.IntArrayTag other) {
+        int[] value = other.getAsIntArray();
+        return LinIntArrayTag.of(Arrays.copyOf(value, value.length));
     }
 
-    public static ListTag fromNative(net.minecraft.nbt.ListTag other) {
-        other = (net.minecraft.nbt.ListTag) other.copy();
-        List<Tag> list = new ArrayList<>();
-        Class<? extends Tag> listClass = StringTag.class;
-        int tags = other.size();
-        for (int i = 0; i < tags; i++) {
-            Tag child = fromNative(other.remove(0));
-            list.add(child);
-            listClass = child.getClass();
+    public static LinListTag<?> fromNative(net.minecraft.nbt.ListTag other) {
+        LinListTag.Builder<LinTag<?>> list = LinListTag.builder(LinTagType.fromId(
+                LinTagId.fromId(other.getElementType())
+        ));
+        for (net.minecraft.nbt.Tag tag : other) {
+            list.add(fromNative(tag));
         }
-        return new ListTag(listClass, list);
+        return list.build();
     }
 
-    public static EndTag fromNative(net.minecraft.nbt.EndTag other) {
-        return new EndTag();
+    public static LinEndTag fromNative(net.minecraft.nbt.EndTag other) {
+        return LinEndTag.instance();
     }
 
-    public static LongTag fromNative(net.minecraft.nbt.LongTag other) {
-        return new LongTag(other.getLong());
+    public static LinLongTag fromNative(net.minecraft.nbt.LongTag other) {
+        return LinLongTag.of(other.getAsLong());
     }
 
-    public static StringTag fromNative(net.minecraft.nbt.StringTag other) {
-        return new StringTag(other.asString());
+    public static LinLongArrayTag fromNative(net.minecraft.nbt.LongArrayTag other) {
+        return LinLongArrayTag.of(other.getAsLongArray().clone());
     }
 
-    public static IntTag fromNative(net.minecraft.nbt.IntTag other) {
-        return new IntTag(other.getInt());
+    public static LinStringTag fromNative(net.minecraft.nbt.StringTag other) {
+        return LinStringTag.of(other.getAsString());
     }
 
-    public static ByteTag fromNative(net.minecraft.nbt.ByteTag other) {
-        return new ByteTag(other.getByte());
+    public static LinIntTag fromNative(net.minecraft.nbt.IntTag other) {
+        return LinIntTag.of(other.getAsInt());
     }
 
-    public static ByteArrayTag fromNative(net.minecraft.nbt.ByteArrayTag other) {
-        byte[] value = other.getByteArray();
-        return new ByteArrayTag(Arrays.copyOf(value, value.length));
+    public static LinByteTag fromNative(net.minecraft.nbt.ByteTag other) {
+        return LinByteTag.of(other.getAsByte());
     }
 
-    public static CompoundTag fromNative(net.minecraft.nbt.CompoundTag other) {
-        Set<String> tags = other.getKeys();
-        Map<String, Tag<?, ?>> map = new HashMap<>();
+    public static LinByteArrayTag fromNative(net.minecraft.nbt.ByteArrayTag other) {
+        return LinByteArrayTag.of(other.getAsByteArray().clone());
+    }
+
+    public static LinCompoundTag fromNative(net.minecraft.nbt.CompoundTag other) {
+        Set<String> tags = other.getAllKeys();
+        LinCompoundTag.Builder builder = LinCompoundTag.builder();
         for (String tagName : tags) {
-            map.put(tagName, fromNative(other.getTag(tagName)));
+            builder.put(tagName, fromNative(other.get(tagName)));
         }
-        return new CompoundTag(map);
+        return builder.build();
     }
 
-    public static FloatTag fromNative(net.minecraft.nbt.FloatTag other) {
-        return new FloatTag(other.getFloat());
+    public static LinFloatTag fromNative(net.minecraft.nbt.FloatTag other) {
+        return LinFloatTag.of(other.getAsFloat());
     }
 
-    public static ShortTag fromNative(net.minecraft.nbt.ShortTag other) {
-        return new ShortTag(other.getShort());
+    public static LinShortTag fromNative(net.minecraft.nbt.ShortTag other) {
+        return LinShortTag.of(other.getAsShort());
     }
 
-    public static DoubleTag fromNative(net.minecraft.nbt.DoubleTag other) {
-        return new DoubleTag(other.getDouble());
+    public static LinDoubleTag fromNative(net.minecraft.nbt.DoubleTag other) {
+        return LinDoubleTag.of(other.getAsDouble());
     }
 
 }

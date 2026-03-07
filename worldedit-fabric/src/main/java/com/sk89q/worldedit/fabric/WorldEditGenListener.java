@@ -19,25 +19,36 @@
 
 package com.sk89q.worldedit.fabric;
 
-import net.minecraft.server.WorldGenerationProgressListener;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.chunk.ChunkStatus;
-
-import javax.annotation.Nullable;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import org.jetbrains.annotations.Nullable;
 
 // For now, this does nothing, but might be useful later for regen progress communication.
-class WorldEditGenListener implements WorldGenerationProgressListener {
+class WorldEditGenListener implements ChunkProgressListener {
 
     @Override
-    public void start(ChunkPos spawnPos) {
+    public void updateSpawnPos(final net.minecraft.world.level.ChunkPos center) {
+
     }
 
     @Override
-    public void setChunkStatus(ChunkPos pos, @Nullable ChunkStatus status) {
+    public void onStatusChange(
+            final net.minecraft.world.level.ChunkPos chunkPos,
+            @Nullable final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus
+    ) {
+
+    }
+
+    @Environment(EnvType.CLIENT)
+    @Override
+    public void start() {
+
     }
 
     @Override
     public void stop() {
+
     }
 
 }

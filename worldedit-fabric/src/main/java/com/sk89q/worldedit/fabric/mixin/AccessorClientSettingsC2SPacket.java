@@ -19,14 +19,14 @@
 
 package com.sk89q.worldedit.fabric.mixin;
 
-import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
+import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ClientSettingsC2SPacket.class)
+@Mixin(ServerboundClientInformationPacket.class)
 public interface AccessorClientSettingsC2SPacket {
 
-    @Accessor
-    String getLanguage();
+//    @Accessor
+//    String getLanguage();
 
 }

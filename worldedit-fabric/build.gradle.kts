@@ -34,14 +34,12 @@ repositories {
 dependencies {
     "api"(project(":worldedit-core"))
 
-    "minecraft"(libs.fabric.minecraft)
+    "minecraft"("com.mojang:minecraft:1.21.1")
     "mappings"(loom.layered {
         officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${libs.versions.parchment.minecraft.get()}:${libs.versions.parchment.mappings.get()}@zip")
+        parchment("org.parchmentmc.data:parchment-1.21.1:2024.11.17@zip")
     })
-    "modImplementation"(libs.fabric.loader)
-    "include"(libs.cuiProtocol.fabric)
-    "modImplementation"(libs.cuiProtocol.fabric)
+    "modImplementation"("net.fabricmc:fabric-loader:0.18.4")
 
     // [1] Load the API dependencies from the fabric mod json...
     @Suppress("UNCHECKED_CAST")
@@ -53,27 +51,21 @@ dependencies {
         .toSet()
     // [2] Request the matching dependency from fabric-loom
     for (wantedDependency in wantedDependencies) {
-        val dep = fabricApi.module(wantedDependency, libs.versions.fabric.api.get())
+        val dep = fabricApi.module(wantedDependency, "0.116.9+1.21.1")
         "include"(dep)
         "modImplementation"(dep)
     }
 
     // No need for this at runtime
-    "modCompileOnly"(libs.fabric.permissions.api)
+    "modCompileOnly"("me.lucko:fabric-permissions-api:0.3.1")
 
     // Silence some warnings, since apparently this isn't on the compile classpath like it should be.
-    "compileOnly"(libs.errorprone.annotations)
+//    "compileOnly"(libs.errorprone.annotations)
+    "implementation"(libs.parallelgzip)
 }
 
 configure<BasePluginExtension> {
-    archivesName.set("${project.name}-mc${libs.fabric.minecraft.get().version}")
-}
-
-configure<PublishingExtension> {
-    publications.named<MavenPublication>("maven") {
-        artifactId = the<BasePluginExtension>().archivesName.get()
-        from(components["java"])
-    }
+    archivesName.set("${project.name}-mc1.21.1")
 }
 
 tasks.named<Copy>("processResources") {
@@ -81,7 +73,7 @@ tasks.named<Copy>("processResources") {
     // this will ensure that this task is redone when the versions change.
     inputs.property("version", internalVersion)
     filesMatching("fabric.mod.json") {
-        this.expand("version" to internalVersion)
+        this.expand(mapOf("version" to internalVersion))
     }
 }
 
@@ -93,6 +85,7 @@ tasks.named<ShadowJar>("shadowJar") {
 
         include(dependency("org.antlr:antlr4-runtime"))
         include(dependency("com.sk89q.lib:jlibnoise"))
+        include(dependency(libs.parallelgzip))
     }
 }
 

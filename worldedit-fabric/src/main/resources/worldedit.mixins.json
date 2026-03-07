@@ -1,15 +1,15 @@
 {
-    "required": true,
-    "package": "com.sk89q.worldedit.fabric.mixin",
-    "compatibilityLevel": "JAVA_8",
-    "mixins": [
-        "MixinServerPlayerEntity",
-        "MixinMinecraftServer",
-        "AccessorServerPlayerEntity"
-    ],
-    "server": [
-    ],
-    "injectors": {
-        "defaultRequire": 1
-    }
+  "required" : true,
+  "package" : "com.sk89q.worldedit.fabric.mixin",
+  "compatibilityLevel" : "JAVA_8",
+  "mixins" : [
+    "AccessorServerPlayerEntity",
+    "MixinMinecraftServer",
+    "MixinServerGamePacketListenerImpl"
+  ],
+  "server" : [
+  ],
+  "injectors" : {
+    "defaultRequire" : 1
+  }
 }

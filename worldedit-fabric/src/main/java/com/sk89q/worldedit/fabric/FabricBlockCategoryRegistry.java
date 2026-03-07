@@ -21,20 +21,24 @@ package com.sk89q.worldedit.fabric;
 
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.registry.BlockCategoryRegistry;
-import net.minecraft.tag.BlockTags;
-import net.minecraft.tag.Tag;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 
-import java.util.Collections;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class FabricBlockCategoryRegistry implements BlockCategoryRegistry {
     @Override
     public Set<BlockType> getCategorisedByName(String category) {
-        return Optional.ofNullable(BlockTags.getContainer().get(new Identifier(category)))
-                .map(Tag::values).orElse(Collections.emptySet())
-                .stream().map(FabricAdapter::adapt).collect(Collectors.toSet());
+        return FabricWorldEdit.getRegistry(Registries.BLOCK)
+                .getTag(TagKey.create(Registries.BLOCK, ResourceLocation.parse(category)))
+                .stream()
+                .flatMap(HolderSet.Named::stream)
+                .map(Holder::value)
+                .map(FabricAdapter::adapt)
+                .collect(Collectors.toSet());
     }
 }

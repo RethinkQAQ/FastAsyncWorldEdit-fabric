@@ -17,58 +17,62 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package com.sk89q.worldedit.fabric;
-
-import static com.google.common.base.Preconditions.checkNotNull;
+package com.sk89q.worldedit.fabric.internal;
 
 import com.sk89q.worldedit.entity.BaseEntity;
 import com.sk89q.worldedit.entity.Entity;
 import com.sk89q.worldedit.entity.metadata.EntityProperties;
 import com.sk89q.worldedit.extent.Extent;
-import com.sk89q.worldedit.fabric.internal.NBTConverter;
+import com.sk89q.worldedit.fabric.FabricAdapter;
+import com.sk89q.worldedit.fabric.FabricEntityProperties;
+import com.sk89q.worldedit.fabric.FabricWorldEdit;
 import com.sk89q.worldedit.math.Vector3;
 import com.sk89q.worldedit.util.Location;
+import com.sk89q.worldedit.util.concurrency.LazyReference;
 import com.sk89q.worldedit.world.NullWorld;
 import com.sk89q.worldedit.world.entity.EntityTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.registry.Registry;
+import net.minecraft.resources.ResourceLocation;
 
 import java.lang.ref.WeakReference;
-
 import javax.annotation.Nullable;
 
-class FabricEntity implements Entity {
+import static com.google.common.base.Preconditions.checkNotNull;
 
-    private final WeakReference<net.minecraft.entity.Entity> entityRef;
+public class FabricEntity implements Entity {
 
-    FabricEntity(net.minecraft.entity.Entity entity) {
+    private final WeakReference<net.minecraft.world.entity.Entity> entityRef;
+
+    public FabricEntity(net.minecraft.world.entity.Entity entity) {
         checkNotNull(entity);
         this.entityRef = new WeakReference<>(entity);
     }
 
     @Override
     public BaseEntity getState() {
-        net.minecraft.entity.Entity entity = entityRef.get();
-        if (entity != null) {
-            Identifier id = Registry.ENTITY_TYPE.getId(entity.getType());
-            CompoundTag tag = new CompoundTag();
-            entity.toTag(tag);
-            return new BaseEntity(EntityTypes.get(id.toString()), NBTConverter.fromNative(tag));
-        } else {
+        net.minecraft.world.entity.Entity entity = entityRef.get();
+        if (entity == null || entity.isPassenger()) {
             return null;
         }
+        ResourceLocation id = FabricWorldEdit.getRegistry(Registries.ENTITY_TYPE).getKey(entity.getType());
+        CompoundTag tag = new CompoundTag();
+        entity.saveWithoutId(tag);
+        return new BaseEntity(
+            EntityTypes.get(id.toString()),
+            LazyReference.from(() -> NBTConverter.fromNative(tag))
+        );
     }
 
     @Override
     public Location getLocation() {
-        net.minecraft.entity.Entity entity = entityRef.get();
+        net.minecraft.world.entity.Entity entity = entityRef.get();
         if (entity != null) {
-            Vector3 position = Vector3.at(entity.x, entity.y, entity.z);
-            float yaw = entity.yaw;
-            float pitch = entity.pitch;
+            Vector3 position = Vector3.at(entity.getX(), entity.getY(), entity.getZ());
+            float yaw = entity.getYRot();
+            float pitch = entity.getXRot();
 
-            return new Location(FabricAdapter.adapt(entity.world), position, yaw, pitch);
+            return new Location(FabricAdapter.adapt(entity.level()), position, yaw, pitch);
         } else {
             return new Location(NullWorld.getInstance());
         }
@@ -82,9 +86,9 @@ class FabricEntity implements Entity {
 
     @Override
     public Extent getExtent() {
-        net.minecraft.entity.Entity entity = entityRef.get();
+        net.minecraft.world.entity.Entity entity = entityRef.get();
         if (entity != null) {
-            return FabricAdapter.adapt(entity.world);
+            return FabricAdapter.adapt(entity.level());
         } else {
             return NullWorld.getInstance();
         }
@@ -92,9 +96,9 @@ class FabricEntity implements Entity {
 
     @Override
     public boolean remove() {
-        net.minecraft.entity.Entity entity = entityRef.get();
+        net.minecraft.world.entity.Entity entity = entityRef.get();
         if (entity != null) {
-            entity.remove();
+            entity.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         }
         return true;
     }
@@ -103,7 +107,7 @@ class FabricEntity implements Entity {
     @Nullable
     @Override
     public <T> T getFacet(Class<? extends T> cls) {
-        net.minecraft.entity.Entity entity = entityRef.get();
+        net.minecraft.world.entity.Entity entity = entityRef.get();
         if (entity != null) {
             if (EntityProperties.class.isAssignableFrom(cls)) {
                 return (T) new FabricEntityProperties(entity);

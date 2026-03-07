@@ -19,6 +19,7 @@
 
 package com.sk89q.worldedit.fabric;
 
+import com.sk89q.worldedit.fabric.internal.FabricTransmogrifier;
 import com.sk89q.worldedit.registry.state.Property;
 import com.sk89q.worldedit.util.formatting.text.Component;
 import com.sk89q.worldedit.util.formatting.text.TranslatableComponent;
@@ -26,8 +27,8 @@ import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.registry.BlockMaterial;
 import com.sk89q.worldedit.world.registry.BundledBlockRegistry;
-import net.minecraft.block.Block;
-import net.minecraft.block.Material;
+import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -37,36 +38,39 @@ import java.util.TreeMap;
 
 public class FabricBlockRegistry extends BundledBlockRegistry {
 
-    private Map<Material, FabricBlockMaterial> materialMap = new HashMap<>();
+    private final Map<net.minecraft.world.level.block.state.BlockState, FabricBlockMaterial> materialMap = new HashMap<>();
 
     @Override
-    public Component getRichName(BlockType blockType) {
-        return TranslatableComponent.of(FabricAdapter.adapt(blockType).getTranslationKey());
+    public Component getRichName(final BlockType blockType) {
+        return TranslatableComponent.of(FabricAdapter.adapt(blockType).getDescriptionId());
     }
 
     @Override
-    public BlockMaterial getMaterial(BlockType blockType) {
+    public @Nullable BlockMaterial getMaterial(final BlockType blockType) {
         Block block = FabricAdapter.adapt(blockType);
-        return materialMap.computeIfAbsent(block.getDefaultState().getMaterial(),
-                m -> new FabricBlockMaterial(m, super.getMaterial(blockType)));
+        return materialMap.computeIfAbsent(
+                block.defaultBlockState(),
+                m -> new FabricBlockMaterial(m, super.getMaterial(blockType))
+        );
     }
 
     @Override
-    public Map<String, ? extends Property<?>> getProperties(BlockType blockType) {
+    public @Nullable Map<String, ? extends Property<?>> getProperties(final BlockType blockType) {
         Block block = FabricAdapter.adapt(blockType);
         Map<String, Property<?>> map = new TreeMap<>();
-        Collection<net.minecraft.state.property.Property<?>> propertyKeys = block
-                .getDefaultState()
+        Collection<net.minecraft.world.level.block.state.properties.Property<?>> propertiesKeys = block
+                .defaultBlockState()
                 .getProperties();
-        for (net.minecraft.state.property.Property<?> key : propertyKeys) {
-            map.put(key.getName(), FabricAdapter.adaptProperty(key));
+        for (net.minecraft.world.level.block.state.properties.Property<?> key : propertiesKeys) {
+            map.put(key.getName(), FabricTransmogrifier.transmogToWorldEditProperty(key));
         }
         return map;
     }
 
     @Override
     public OptionalInt getInternalBlockStateId(BlockState state) {
-        net.minecraft.block.BlockState equivalent = FabricAdapter.adapt(state);
-        return OptionalInt.of(Block.getRawIdFromState(equivalent));
+        net.minecraft.world.level.block.state.BlockState equivalent = FabricAdapter.adapt(state);
+        return OptionalInt.of(Block.getId(equivalent));
     }
+
 }

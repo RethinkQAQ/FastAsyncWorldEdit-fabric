@@ -7,10 +7,15 @@ pluginManagement {
             name = "EngineHub Repository"
             url = uri("https://maven.enginehub.org/repo/")
         }
+        maven {
+            name = "Fabric"
+            url = uri("https://maven.fabricmc.net/")
+        }
     }
 }
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    id("fabric-loom") version "1.15.4"
 }
 dependencyResolutionManagement {
     repositories {
@@ -59,7 +64,7 @@ listOf("1_20_2", "1_20_4", "1_20_5", "1_21", "1_21_4", "1_21_5", "1_21_6", "1_21
     include("worldedit-bukkit:adapters:adapter-$it")
 }
 
-listOf("bukkit", "core", "cli").forEach {
+listOf("bukkit", "core", "cli", "fabric").forEach {
     include("worldedit-libs:$it")
     include("worldedit-$it")
 }
