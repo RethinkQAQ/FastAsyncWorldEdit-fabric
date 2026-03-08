@@ -1,19 +1,20 @@
 package com.fastasyncworldedit.fabric;
 
 import com.fastasyncworldedit.core.util.TaskManager;
-import com.sk89q.worldedit.fabric.FabricWorldEdit;
+import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
+import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class FabricTaskManager extends TaskManager {
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
 
     private final MinecraftServer server;
     private final ExecutorService asyncExecutor = Executors.newCachedThreadPool();

@@ -1,22 +1,3 @@
-/*
- * WorldEdit, a Minecraft world manipulation toolkit
- * Copyright (C) sk89q <http://www.sk89q.com>
- * Copyright (C) WorldEdit team and contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package com.sk89q.worldedit.registry.state;
 
 import com.fastasyncworldedit.core.registry.state.PropertyKey;
@@ -30,17 +11,19 @@ import static com.google.common.base.Preconditions.checkState;
 
 public abstract class AbstractProperty<T> implements Property<T> {
 
-    //FAWE start
-    private final PropertyKey key;
-    //FAWE end
+    // FAWE start
+    private PropertyKey key;
+    // FAWE end
     private String name;
     private final List<T> values;
 
-    //FAWE start
-    private final int bitMask;
-    private final int bitMaskInverse;
-    private final int bitOffset;
+    // FAWE start
+    private int bitMask;
+    private int bitMaskInverse;
+    private int bitOffset;
     private final int numBits;
+    private final int rawBitOffset; // 暂存原始 offset，等 BlockTypesCache 就绪后再用
+    private boolean offsetInitialised = false;
 
     public AbstractProperty(final String name, final List<T> values) {
         this(name, values, 0);
@@ -49,17 +32,28 @@ public abstract class AbstractProperty<T> implements Property<T> {
     public AbstractProperty(final String name, final List<T> values, int bitOffset) {
         this.name = name;
         this.values = values;
-        //FAWE end
         this.numBits = MathMan.log2nlz(values.size());
-        this.bitOffset = bitOffset + BlockTypesCache.BIT_OFFSET;
-        this.bitMask = (((1 << numBits) - 1)) << this.bitOffset;
-        this.bitMaskInverse = ~this.bitMask;
-        this.key = PropertyKey.getOrCreate(name);
+        this.rawBitOffset = bitOffset;
+        // 不在这里访问 BlockTypesCache.BIT_OFFSET，不在这里调用 PropertyKey.getOrCreate
     }
 
-    //FAWE start
+    private void ensureOffsetInitialised() {
+        if (!offsetInitialised) {
+            synchronized (this) {
+                if (!offsetInitialised) {
+                    this.bitOffset = rawBitOffset + BlockTypesCache.BIT_OFFSET;
+                    this.bitMask = (((1 << numBits) - 1)) << this.bitOffset;
+                    this.bitMaskInverse = ~this.bitMask;
+                    this.key = PropertyKey.getOrCreate(name);
+                    this.offsetInitialised = true;
+                }
+            }
+        }
+    }
+
     @Override
     public PropertyKey getKey() {
+        ensureOffsetInitialised();
         return key;
     }
 
@@ -70,19 +64,21 @@ public abstract class AbstractProperty<T> implements Property<T> {
 
     @Deprecated
     public int getBitOffset() {
+        ensureOffsetInitialised();
         return bitOffset;
     }
 
     @Deprecated
     public int getBitMask() {
+        ensureOffsetInitialised();
         return bitMask;
     }
 
-    //todo remove the following to allow for upstream compatibility.
     public abstract <C extends AbstractProperty<T>> C withOffset(int bitOffset);
 
     @Deprecated
     public int modify(int state, T value) {
+        ensureOffsetInitialised();
         int index = getIndex(value);
         if (index != -1) {
             return modifyIndex(state, index);
@@ -91,17 +87,20 @@ public abstract class AbstractProperty<T> implements Property<T> {
     }
 
     public int modifyIndex(int state, int index) {
+        ensureOffsetInitialised();
         return ((state & bitMaskInverse) | (index << this.bitOffset));
     }
 
     public T getValue(int state) {
+        ensureOffsetInitialised();
         return values.get((state & bitMask) >> bitOffset);
     }
 
     public int getIndex(int state) {
+        ensureOffsetInitialised();
         return (state & bitMask) >> bitOffset;
     }
-    //FAWE end
+    // FAWE end
 
     @Override
     public List<T> getValues() {
@@ -123,16 +122,13 @@ public abstract class AbstractProperty<T> implements Property<T> {
         return this.name;
     }
 
-    //FAWE start
+    // FAWE start
     @Nullable
     @Override
     public T getValueFor(String string) throws IllegalArgumentException {
         return (T) string;
     }
 
-    /**
-     * Internal method for name setting post-deserialise. Do not use.
-     */
     public void setName(final String name) {
         checkState(this.name == null, "name already set");
         this.name = name;
@@ -145,5 +141,5 @@ public abstract class AbstractProperty<T> implements Property<T> {
         }
         return getName().equals(property.getName()) && property.getValues().equals(getValues());
     }
-    //FAWE end
+    // FAWE end
 }

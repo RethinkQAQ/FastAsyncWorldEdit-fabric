@@ -62,6 +62,11 @@ dependencies {
     // Silence some warnings, since apparently this isn't on the compile classpath like it should be.
 //    "compileOnly"(libs.errorprone.annotations)
     "implementation"(libs.parallelgzip)
+    "implementation"("org.xerial:sqlite-jdbc:3.47.1.0")
+    "include"("org.xerial:sqlite-jdbc:3.47.1.0")
+
+    "implementation"("com.zaxxer:SparseBitSet:1.3")
+    "include"("com.zaxxer:SparseBitSet:1.3")
 }
 
 configure<BasePluginExtension> {

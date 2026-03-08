@@ -58,6 +58,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 public class FabricPlayer extends AbstractPlayerActor {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
 
     private final ServerPlayer player;
 

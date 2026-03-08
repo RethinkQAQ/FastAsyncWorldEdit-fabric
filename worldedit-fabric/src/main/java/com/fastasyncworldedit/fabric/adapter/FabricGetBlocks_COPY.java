@@ -7,6 +7,7 @@ import com.fastasyncworldedit.core.queue.IChunk;
 import com.fastasyncworldedit.core.queue.IChunkGet;
 import com.fastasyncworldedit.core.queue.IChunkSet;
 import com.fastasyncworldedit.core.queue.IQueueExtent;
+import com.sk89q.worldedit.fabric.internal.NBTConverter;
 import com.sk89q.worldedit.fabric.mixin.accessor.PalettedContainerAccessor;
 import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -72,7 +73,7 @@ public class FabricGetBlocks_COPY implements IChunkGet {
                         blockEntity.getBlockPos().getY(),
                         blockEntity.getBlockPos().getZ()
                 ),
-                FaweCompoundTag.of((LinCompoundTag) adapter.toNativeLin(nbt))
+                FaweCompoundTag.of(NBTConverter.fromNative(nbt))
         );
     }
 
@@ -80,7 +81,7 @@ public class FabricGetBlocks_COPY implements IChunkGet {
         CompoundTag compoundTag = new CompoundTag();
         entity.save(compoundTag);
         //TODO FabricFaweAdapter adapter
-        entities.add(FaweCompoundTag.of((LinCompoundTag) adapter.toNativeLin(compoundTag)));
+        entities.add(FaweCompoundTag.of(NBTConverter.fromNative(compoundTag)));
     }
 
     protected void storeSection(int layer, char[] data) {

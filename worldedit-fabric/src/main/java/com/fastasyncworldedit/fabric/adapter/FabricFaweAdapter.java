@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
 
@@ -39,7 +40,8 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
     protected boolean initialised = false;
     protected Map<String, List<Property<?>>> allBlockProperties = null;
 
-    private FabricFaweAdapter() {}
+    private FabricFaweAdapter() {
+    }
 
     public static FabricFaweAdapter getInstance() {
         if (INSTANCE == null) {
@@ -48,16 +50,17 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
         return INSTANCE;
     }
 
-    protected void ensureInit() {
+    public void ensureInit() {
         if (!this.initialised) {
             init();
         }
     }
 
     private synchronized boolean init() {
-        if (ibdToOrdinal != null && ibdToOrdinal[1] != 0) {
+        if (initialised) {
             return false;
         }
+
         ibdToOrdinal = new int[BlockTypesCache.states.length];
         ordinalToIbdID = new int[ibdToOrdinal.length];
 
@@ -69,11 +72,15 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
             ordinalToIbdID[ordinal] = id;
         }
 
-        // 属性映射
         Map<String, List<Property<?>>> properties = new HashMap<>();
         try {
-            for (Field field : BlockBehaviour.Properties.class.getDeclaredFields()) {
-                Object obj = field.get(null);
+            for (Field field : net.minecraft.world.level.block.state.properties.BlockStateProperties.class.getDeclaredFields()) {
+                Object obj;
+                try {
+                    obj = field.get(null);
+                } catch (Exception e) {
+                    continue;
+                }
                 if (!(obj instanceof net.minecraft.world.level.block.state.properties.Property<?> state)) {
                     continue;
                 }
@@ -83,21 +90,21 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
                             bp.getName(),
                             ImmutableList.copyOf(bp.getPossibleValues())
                     );
-                } else if (state instanceof DirectionProperty) {
+                } else if (state instanceof DirectionProperty dp) {
                     property = new DirectionalProperty(
-                            state.getName(),
-                            state.getPossibleValues().stream()
+                            dp.getName(),
+                            dp.getPossibleValues().stream()
                                     .map(e -> com.sk89q.worldedit.util.Direction
                                             .valueOf(((StringRepresentable) e)
                                                     .getSerializedName().toUpperCase()))
-                                    .collect(java.util.stream.Collectors.toList())
+                                    .collect(Collectors.toList())
                     );
-                } else if (state instanceof net.minecraft.world.level.block.state.properties.EnumProperty) {
+                } else if (state instanceof net.minecraft.world.level.block.state.properties.EnumProperty<?> ep) {
                     property = new EnumProperty(
-                            state.getName(),
-                            state.getPossibleValues().stream()
+                            ep.getName(),
+                            ep.getPossibleValues().stream()
                                     .map(e -> ((StringRepresentable) e).getSerializedName())
-                                    .collect(java.util.stream.Collectors.toList())
+                                    .collect(Collectors.toList())
                     );
                 } else if (state instanceof net.minecraft.world.level.block.state.properties.IntegerProperty ip) {
                     property = new IntegerProperty(
@@ -110,16 +117,18 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
                                     + state.getClass().getSimpleName()
                     );
                 }
-                properties.compute(property.getName().toLowerCase(Locale.ROOT), (k, v) -> {
-                    if (v == null) {
-                        v = new ArrayList<>(Collections.singletonList(property));
-                    } else {
-                        v.add(property);
-                    }
-                    return v;
-                });
+                properties.compute(
+                        property.getName().toLowerCase(Locale.ROOT), (k, v) -> {
+                            if (v == null) {
+                                v = new ArrayList<>(Collections.singletonList(property));
+                            } else {
+                                v.add(property);
+                            }
+                            return v;
+                        }
+                );
             }
-        } catch (IllegalAccessException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         } finally {
             allBlockProperties = ImmutableMap.copyOf(properties);
@@ -150,29 +159,51 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
             return (char) ibdToOrdinal[id];
         }
         synchronized (this) {
-            if (!initialised) init();
+            if (!initialised) {
+                init();
+            }
             try {
                 return (char) ibdToOrdinal[id];
             } catch (ArrayIndexOutOfBoundsException e) {
-                LOGGER.error("Failed to adapt blockstate {} id={}, defaulting to air",
-                        blockState, id, e);
+                LOGGER.error(
+                        "Failed to adapt blockstate {} id={}, defaulting to air",
+                        blockState, id, e
+                );
                 return BlockTypesCache.ReservedIDs.AIR;
             }
         }
     }
 
     public int[] getIbdToOrdinal() {
-        if (!initialised) { synchronized (this) { if (!initialised) init(); } }
+        if (!initialised) {
+            synchronized (this) {
+                if (!initialised) {
+                    init();
+                }
+            }
+        }
         return ibdToOrdinal;
     }
 
     public int[] getOrdinalToIbdID() {
-        if (!initialised) { synchronized (this) { if (!initialised) init(); } }
+        if (!initialised) {
+            synchronized (this) {
+                if (!initialised) {
+                    init();
+                }
+            }
+        }
         return ordinalToIbdID;
     }
 
     public Map<String, List<Property<?>>> getAllProperties() {
-        if (!initialised) { synchronized (this) { if (!initialised) init(); } }
+        if (!initialised) {
+            synchronized (this) {
+                if (!initialised) {
+                    init();
+                }
+            }
+        }
         return allBlockProperties;
     }
 
@@ -183,7 +214,7 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
                     "IChunkGet chunk is not of type AbstractFabricGetBlocks"
             );
         }
-        ((AbstractFabricGetBlocks<?,?>) chunk).send();
+        ((AbstractFabricGetBlocks<?, ?>) chunk).send();
     }
 
     public int getInternalBiomeId(com.sk89q.worldedit.world.biome.BiomeType biomeType) {
@@ -193,4 +224,5 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
         net.minecraft.world.level.biome.Biome biome = registry.get(id);
         return registry.getId(biome);
     }
+
 }

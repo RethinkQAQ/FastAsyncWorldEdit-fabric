@@ -22,6 +22,7 @@ package com.sk89q.worldedit.fabric;
 import com.fastasyncworldedit.core.nbt.FaweCompoundTag;
 import com.fastasyncworldedit.core.queue.IChunkGet;
 import com.fastasyncworldedit.core.queue.implementation.packet.ChunkPacket;
+import com.fastasyncworldedit.fabric.adapter.FabricGetBlocks;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
@@ -200,7 +201,7 @@ public class FabricWorld extends AbstractWorld {
 
     @Override
     public IChunkGet get(final int x, final int z) {
-        return null;
+        return new FabricGetBlocks((ServerLevel) getWorld(), x, z);
     }
 
     @Override
@@ -416,6 +417,7 @@ public class FabricWorld extends AbstractWorld {
         }
     }
 
+    @SuppressWarnings("deprecated")
     private void regenForWorld(Region region, Extent extent, ServerLevel serverWorld,
                                RegenOptions options) throws WorldEditException {
         List<CompletableFuture<ChunkAccess>> chunkLoadings = submitChunkLoadTasks(region, serverWorld);

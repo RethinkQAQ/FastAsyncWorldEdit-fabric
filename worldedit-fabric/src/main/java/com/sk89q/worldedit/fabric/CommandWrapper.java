@@ -50,6 +50,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 public final class CommandWrapper {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
 
     private CommandWrapper() {
     }
@@ -59,10 +60,14 @@ public final class CommandWrapper {
         aliases.add(command.getName()).addAll(command.getAliases());
 
         Command<CommandSourceStack> commandRunner = ctx -> {
-            WorldEdit.getInstance().getEventBus().post(new com.sk89q.worldedit.event.platform.CommandEvent(
-                    adaptCommandSource(ctx.getSource()),
-                    "/" + ctx.getInput()
-            ));
+            String input = ctx.getInput();
+            String weInput = input.startsWith("/") ? input : "/" + input;
+            WorldEdit.getInstance().getEventBus().post(
+                    new com.sk89q.worldedit.event.platform.CommandEvent(
+                            adaptCommandSource(ctx.getSource()),
+                            weInput
+                    )
+            );
             return 0;
         };
 

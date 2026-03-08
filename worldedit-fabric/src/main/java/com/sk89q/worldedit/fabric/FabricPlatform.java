@@ -20,6 +20,7 @@
 package com.sk89q.worldedit.fabric;
 
 import com.fastasyncworldedit.core.extent.processor.lighting.RelighterFactory;
+import com.fastasyncworldedit.fabric.FabricRelighterFactory;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
 import com.sk89q.worldedit.entity.Player;
@@ -191,7 +192,7 @@ class FabricPlatform extends AbstractPlatform implements MultiUserPlatform {
 
     @Override
     public @NotNull RelighterFactory getRelighterFactory() {
-        return null;
+        return new FabricRelighterFactory();
     }
 
     @Override

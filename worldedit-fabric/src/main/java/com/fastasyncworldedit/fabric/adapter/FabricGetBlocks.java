@@ -189,6 +189,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                             if (createCopy && existingSection != null) {
                                 copy.storeBiomes(getSectionIndex, existingSection.getBiomes());
                             }
+
                             if (existingSection == null) {
                                 PalettedContainer<Holder<Biome>> biomeData =
                                         FabricPlatformAdapter.getBiomePalettedContainer(
@@ -285,7 +286,6 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     }
 
                     FabricPlatformAdapter.clearCounts(existingSection);
-                    // Fabric 没有 Paper 的同步保证，使用 DelegateSemaphore
                     DelegateSemaphore lock = FabricPlatformAdapter.applyLock(existingSection);
 
                     synchronized (lock) {
@@ -474,6 +474,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         }
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public char[] update(final int layer, char[] data, final boolean aggressive) {
         LevelChunkSection section = getSections(aggressive)[layer];
@@ -632,6 +633,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         if (lighting != null) {
             lightUpdate = true;
             try {
+                if (levelChunk == null) return;
                 fillLightNibble(lighting, LightLayer.BLOCK, minSectionPosition, maxSectionPosition);
             } catch (Throwable e) {
                 LOGGER.error("Error setting block lighting", e);
@@ -644,6 +646,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         if (lighting != null) {
             lightUpdate = true;
             try {
+                if (levelChunk == null) return;
                 fillLightNibble(lighting, LightLayer.SKY, minSectionPosition, maxSectionPosition);
             } catch (Throwable e) {
                 LOGGER.error("Error setting sky lighting", e);
@@ -729,6 +732,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         }
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public boolean trim(final boolean aggressive) {
         synchronized (this) {
@@ -814,18 +818,18 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
 
     private void fillLightNibble(char[][] light, LightLayer lightLayer, int minSectionPosition, int maxSectionPosition) {
         for (int Y = 0; Y <= maxSectionPosition - minSectionPosition; Y++) {
+            if (light[Y] == null) {
+                continue;
+            }
             SectionPos sectionPos = SectionPos.of(levelChunk.getPos(), Y + minSectionPosition);
-            DataLayer dataLayer =
-                    serverLevel.getChunkSource().getLightEngine().getLayerListener(lightLayer).getDataLayerData(sectionPos);
+            DataLayer dataLayer = serverLevel.getChunkSource().getLightEngine()
+                    .getLayerListener(lightLayer).getDataLayerData(sectionPos);
             if (dataLayer == null) {
                 byte[] bytes = new byte[2048];
                 Arrays.fill(bytes, lightLayer == LightLayer.SKY ? (byte) 15 : (byte) 0);
                 dataLayer = new DataLayer(bytes);
-                ((LevelLightEngine) serverLevel.getChunkSource().getLightEngine()).queueSectionData(
-                        lightLayer,
-                        sectionPos,
-                        dataLayer
-                );
+                ((LevelLightEngine) serverLevel.getChunkSource().getLightEngine())
+                        .queueSectionData(lightLayer, sectionPos, dataLayer);
             }
             synchronized (dataLayer) {
                 for (int x = 0; x < 16; x++) {

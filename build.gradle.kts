@@ -116,6 +116,12 @@ tasks {
     }
 }
 
+tasks.register("runFabricServer") {
+    group = "run fabric"
+    description = "Runs a server with WorldEdit and Fabric API"
+    dependsOn(":worldedit-fabric:runServer")
+}
+
 nmcpAggregation {
     centralPortal {
         publishingType = "AUTOMATIC"

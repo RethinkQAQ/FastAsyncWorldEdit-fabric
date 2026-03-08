@@ -4,13 +4,17 @@ import com.fastasyncworldedit.core.Fawe;
 import com.fastasyncworldedit.core.math.IntPair;
 import com.fastasyncworldedit.core.util.MathMan;
 import com.fastasyncworldedit.core.util.ReflectionUtils;
+import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.world.block.BlockTypesCache;
+import org.apache.logging.log4j.Logger;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.StampedLock;
 import java.util.function.IntFunction;
 
 public class FabricNMSAdapter {
+
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
 
     private static final ConcurrentHashMap<String, ConcurrentHashMap<IntPair, ChunkSendLock>> WORLD_SENDING_CHUNKS =
             new ConcurrentHashMap<>();

@@ -27,14 +27,21 @@ import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.registry.BlockMaterial;
 import com.sk89q.worldedit.world.registry.BundledBlockRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public class FabricBlockRegistry extends BundledBlockRegistry {
 
@@ -72,5 +79,48 @@ public class FabricBlockRegistry extends BundledBlockRegistry {
         net.minecraft.world.level.block.state.BlockState equivalent = FabricAdapter.adapt(state);
         return OptionalInt.of(Block.getId(equivalent));
     }
+
+    // FAWE start
+    @Override
+    public Collection<String> values() {
+        List<String> states = new ArrayList<>();
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            net.minecraft.world.level.block.state.BlockState defaultState = block.defaultBlockState();
+            net.minecraft.resources.ResourceLocation id =
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            StringBuilder sb = new StringBuilder(id.toString());
+            Collection<net.minecraft.world.level.block.state.properties.Property<?>> properties =
+                    defaultState.getProperties();
+            if (!properties.isEmpty()) {
+                sb.append('[');
+                sb.append(properties.stream()
+                        .map(p -> {
+                            Comparable<?> val = defaultState.getValue(p);
+                            String valStr = val instanceof StringRepresentable sr
+                                    ? sr.getSerializedName()
+                                    : val.toString().toLowerCase(Locale.ROOT);
+                            return p.getName() + "=" + valStr;
+                        })
+                        .collect(Collectors.joining(",")));
+                sb.append(']');
+            }
+            states.add(sb.toString());
+        }
+        return states;
+    }
+
+    @Override
+    public Map<String, ? extends List<Property<?>>> getAllProperties() {
+        Map<String, List<Property<?>>> result = new TreeMap<>();
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            for (net.minecraft.world.level.block.state.properties.Property<?> prop :
+                    block.defaultBlockState().getProperties()) {
+                result.computeIfAbsent(prop.getName(), k -> new ArrayList<>())
+                        .add(FabricTransmogrifier.transmogToWorldEditProperty(prop));
+            }
+        }
+        return result;
+    }
+    // FAWE end
 
 }

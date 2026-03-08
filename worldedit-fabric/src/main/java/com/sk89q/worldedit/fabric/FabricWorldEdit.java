@@ -19,6 +19,10 @@
 
 package com.sk89q.worldedit.fabric;
 
+import com.fastasyncworldedit.core.Fawe;
+import com.fastasyncworldedit.core.util.TaskManager;
+import com.fastasyncworldedit.fabric.FabricFawe;
+import com.fastasyncworldedit.fabric.adapter.FabricFaweAdapter;
 import com.mojang.brigadier.CommandDispatcher;
 import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -39,6 +43,7 @@ import com.sk89q.worldedit.util.lifecycle.Lifecycled;
 import com.sk89q.worldedit.util.lifecycle.SimpleLifecycled;
 import com.sk89q.worldedit.world.biome.BiomeCategory;
 import com.sk89q.worldedit.world.biome.BiomeType;
+import com.sk89q.worldedit.world.biome.BiomeTypes;
 import com.sk89q.worldedit.world.block.BlockCategory;
 import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.entity.EntityType;
@@ -149,6 +154,8 @@ public class FabricWorldEdit implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        LOGGER.info("Server PID: " + ProcessHandle.current().pid());
+
         this.container = FabricLoader.getInstance().getModContainer("worldedit").orElseThrow(
                 () -> new IllegalStateException("WorldEdit mod missing in Fabric")
         );
@@ -218,12 +225,12 @@ public class FabricWorldEdit implements ModInitializer {
 
     private void setupRegistries(MinecraftServer server) {
         // Blocks
-        for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.BLOCK).keySet()) {
+        /*for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.BLOCK).keySet()) {
             if (BlockType.REGISTRY.get(name.toString()) == null) {
                 BlockType.REGISTRY.register(name.toString(), new BlockType(name.toString(),
                         input -> FabricAdapter.adapt(FabricAdapter.adapt(input.getBlockType()).defaultBlockState())));
             }
-        }
+        }*/
         // Items
         for (ResourceLocation name : server.registryAccess().registryOrThrow(Registries.ITEM).keySet()) {
             if (ItemType.REGISTRY.get(name.toString()) == null) {
@@ -283,7 +290,10 @@ public class FabricWorldEdit implements ModInitializer {
     }
 
     private void onStartingServer(MinecraftServer minecraftServer) {
+        //fawe start
         FabricServerHolder.setServer(minecraftServer);
+        //fawe end
+
         final Path delChunks = workingDir.resolve(DELCHUNKS_FILE_NAME);
         if (Files.exists(delChunks)) {
             ChunkDeleter.runFromFile(delChunks, true);
@@ -291,14 +301,36 @@ public class FabricWorldEdit implements ModInitializer {
     }
 
     private void onStartServer(MinecraftServer minecraftServer) {
+        //fawe start
+
+        new FabricFawe(minecraftServer);
+
+        Registry<Biome> biomeRegistry = minecraftServer.registryAccess()
+                .registryOrThrow(Registries.BIOME);
+        for (final BiomeType biomeType : BiomeType.REGISTRY.values()) {
+            ResourceLocation id = ResourceLocation.tryParse(biomeType.id());
+            if (id != null) {
+                Biome biome = biomeRegistry.get(id);
+                if (biome != null) {
+                    biomeType.setLegacyId(biomeRegistry.getId(biome));
+                }
+            }
+        }
+
+        //fawe end
+
         setupRegistries(minecraftServer);
 
+        FabricFaweAdapter.getInstance().ensureInit();
         config = new FabricConfiguration(this);
         config.load();
         WorldEdit.getInstance().getEventBus().post(new PlatformReadyEvent(platform));
     }
 
     private void onStopServer(MinecraftServer minecraftServer) {
+        //fawe start
+        Fawe.instance().onDisable();
+        //fawe end
         WorldEdit worldEdit = WorldEdit.getInstance();
         worldEdit.getSessionManager().unload();
         WorldEdit.getInstance().getEventBus().post(new PlatformUnreadyEvent(platform));
