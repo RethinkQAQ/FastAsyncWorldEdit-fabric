@@ -283,7 +283,7 @@ public class FabricWorldEdit implements ModInitializer {
     }
 
     private void onStartingServer(MinecraftServer minecraftServer) {
-        server = minecraftServer;
+        FabricServerHolder.setServer(minecraftServer);
         final Path delChunks = workingDir.resolve(DELCHUNKS_FILE_NAME);
         if (Files.exists(delChunks)) {
             ChunkDeleter.runFromFile(delChunks, true);

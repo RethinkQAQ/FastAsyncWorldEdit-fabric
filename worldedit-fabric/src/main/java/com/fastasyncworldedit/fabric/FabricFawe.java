@@ -7,6 +7,7 @@ import com.fastasyncworldedit.core.queue.implementation.QueueHandler;
 import com.fastasyncworldedit.core.queue.implementation.preloader.Preloader;
 import com.fastasyncworldedit.core.regions.FaweMaskManager;
 import com.fastasyncworldedit.core.util.TaskManager;
+import com.sk89q.worldedit.fabric.FabricServerHolder;
 import com.sk89q.worldedit.fabric.FabricWorldEdit;
 import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import net.fabricmc.loader.api.FabricLoader;
@@ -44,7 +45,7 @@ public class FabricFawe implements IFawe {
 
     @Override
     public TaskManager getTaskManager() {
-        return new FabricTaskManager(FabricWorldEdit.inst.server);
+        return new FabricTaskManager(FabricServerHolder.getServer());
     }
 
     @Override
@@ -59,12 +60,12 @@ public class FabricFawe implements IFawe {
 
     @Override
     public UUID getUUID(final String name) {
-        return FabricWorldEdit.inst.server.getProfileCache().get(name).orElse(null).getId();
+        return FabricServerHolder.getServer().getProfileCache().get(name).orElse(null).getId();
     }
 
     @Override
     public String getName(final UUID uuid) {
-        return FabricWorldEdit.inst.server.getProfileCache().get(uuid).orElse(null).getName();
+        return FabricServerHolder.getServer().getProfileCache().get(uuid).orElse(null).getName();
     }
 
     @Override
@@ -81,5 +82,4 @@ public class FabricFawe implements IFawe {
     public FAWEPlatformAdapterImpl getPlatformAdapter() {
         return null;
     }
-
 }

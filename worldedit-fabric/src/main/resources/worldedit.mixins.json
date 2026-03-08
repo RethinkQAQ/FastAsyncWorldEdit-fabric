@@ -8,7 +8,9 @@
     "MixinServerGamePacketListenerImpl",
     "accessor.LevelChunkSectionAccessor",
     "accessor.PalettedContainerAccessor",
-    "accessor.PalettedContainerDataAccessor"
+    "accessor.PalettedContainerDataAccessor",
+    "accessor.PersistentEntitySectionManagerAccessor",
+    "accessor.ServerLevelAccessor"
   ],
   "server" : [
   ],

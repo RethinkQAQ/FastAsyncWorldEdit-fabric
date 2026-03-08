@@ -12,6 +12,7 @@ import com.fastasyncworldedit.core.util.MathMan;
 import com.fastasyncworldedit.core.util.NbtUtils;
 import com.fastasyncworldedit.core.util.collection.AdaptedMap;
 import com.sk89q.worldedit.fabric.internal.FabricEntity;
+import com.sk89q.worldedit.fabric.internal.NBTConverter;
 import com.sk89q.worldedit.fabric.mixin.accessor.PalettedContainerAccessor;
 import com.sk89q.worldedit.fabric.mixin.accessor.PalettedContainerDataAccessor;
 import com.sk89q.worldedit.internal.Constants;
@@ -57,7 +58,6 @@ import org.enginehub.linbus.tree.LinStringTag;
 import org.enginehub.linbus.tree.LinTagType;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -86,9 +86,11 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
 
     private final FabricFaweAdapter adapter = FabricFaweAdapter.getInstance();
 
-    private final Function<BlockEntity, FaweCompoundTag> NMS_TO_TILE = blockEntity -> FaweCompoundTag.of(() -> (LinCompoundTag) adapter.toNativeLin(
-            blockEntity.saveWithFullMetadata(serverLevel.registryAccess())
-    ));
+    private final Function<BlockEntity, FaweCompoundTag> NMS_TO_TILE = blockEntity -> FaweCompoundTag.of(() ->
+            NBTConverter.fromNative(
+                    blockEntity.saveWithFullMetadata(serverLevel.registryAccess())
+            )
+    );
 
     private final ReadWriteLock sectionLock = new ReentrantReadWriteLock();
     private final Registry<Biome> biomeRegistry;
@@ -148,7 +150,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 final int ly = pos.getY();
                 final int lz = pos.getZ() & 15;
                 final int layer = ly >> 4;
-                if (!set.hasSection(layer)) continue;
+                if (!set.hasSection(layer)) {
+                    continue;
+                }
 
                 int ordinal = set.getBlock(lx, ly, lz).getOrdinal();
                 if (ordinal != BlockTypesCache.ReservedIDs.__RESERVED__) {
@@ -173,8 +177,12 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
 
                 if (!set.hasSection(layerNo)) {
                     // 没有方块变化，但可能有生物群系
-                    if (biomes == null) continue;
-                    if (layerNo < set.getMinSectionPosition() || layerNo > set.getMaxSectionPosition()) continue;
+                    if (biomes == null) {
+                        continue;
+                    }
+                    if (layerNo < set.getMinSectionPosition() || layerNo > set.getMaxSectionPosition()) {
+                        continue;
+                    }
                     if (biomes[setSectionIndex] != null) {
                         synchronized (super.sectionLocks[getSectionIndex]) {
                             LevelChunkSection existingSection = levelChunkSections[getSectionIndex];
@@ -198,15 +206,19 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                                 } else {
                                     existingSection = levelChunkSections[getSectionIndex];
                                     if (existingSection == null) {
-                                        LOGGER.error("Skipping invalid null section {},{} layer {}",
-                                                chunkX, chunkZ, getSectionIndex);
+                                        LOGGER.error(
+                                                "Skipping invalid null section {},{} layer {}",
+                                                chunkX, chunkZ, getSectionIndex
+                                        );
                                         continue;
                                     }
                                 }
                             } else {
                                 PalettedContainer<Holder<Biome>> paletteBiomes =
-                                        setBiomesToPalettedContainer(biomes, setSectionIndex,
-                                                existingSection.getBiomes());
+                                        setBiomesToPalettedContainer(
+                                                biomes, setSectionIndex,
+                                                existingSection.getBiomes()
+                                        );
                                 if (paletteBiomes != null) {
                                     FabricPlatformAdapter.setBiomesToChunkSection(existingSection, paletteBiomes);
                                 }
@@ -246,7 +258,8 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                                 ? new PalettedContainer<>(
                                 biomeHolderIdMap,
                                 biomeHolderIdMap.byIdOrThrow(adapter.getInternalBiomeId(BiomeTypes.PLAINS)),
-                                PalettedContainer.Strategy.SECTION_BIOMES)
+                                PalettedContainer.Strategy.SECTION_BIOMES
+                        )
                                 : FabricPlatformAdapter.getBiomePalettedContainer(
                                         biomes[setSectionIndex], biomeHolderIdMap);
 
@@ -262,8 +275,10 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                         } else {
                             existingSection = levelChunkSections[getSectionIndex];
                             if (existingSection == null) {
-                                LOGGER.error("Skipping invalid null section {},{} layer {}",
-                                        chunkX, chunkZ, getSectionIndex);
+                                LOGGER.error(
+                                        "Skipping invalid null section {},{} layer {}",
+                                        chunkX, chunkZ, getSectionIndex
+                                );
                                 continue;
                             }
                         }
@@ -334,7 +349,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     for (Entity entity : entities) {
                         UUID uuid = entity.getUUID();
                         if (entityRemoves.contains(uuid)) {
-                            if (createCopy) copy.storeEntity(entity);
+                            if (createCopy) {
+                                copy.storeEntity(entity);
+                            }
                             removeEntity(entity);
                             entitiesRemoved.add(uuid);
                             entityRemoves.remove(uuid);
@@ -343,7 +360,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     if (Settings.settings().EXPERIMENTAL.REMOVE_ENTITY_FROM_WORLD_ON_CHUNK_FAIL) {
                         for (UUID uuid : entityRemoves) {
                             Entity entity = nmsWorld.getEntities().get(uuid);
-                            if (entity != null) removeEntity(entity);
+                            if (entity != null) {
+                                removeEntity(entity);
+                            }
                         }
                     }
                     set.getEntityRemoves().clear();
@@ -377,7 +396,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                         if (type != null) {
                             Entity entity = type.create(nmsWorld);
                             if (entity != null) {
-                                final CompoundTag tag = (CompoundTag) adapter.fromNativeLin(linTag);
+                                final CompoundTag tag = NBTConverter.toNative(linTag);
                                 for (final String name : Constants.NO_COPY_ENTITY_NBT_FIELDS) {
                                     tag.remove(name);
                                 }
@@ -420,7 +439,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                                 tileEntity = nmsWorld.getBlockEntity(pos);
                             }
                             if (tileEntity != null) {
-                                final CompoundTag tag = (CompoundTag) adapter.fromNativeLin(nativeTag.linTag());
+                                final CompoundTag tag = NBTConverter.toNative(nativeTag.linTag());
                                 tag.put("x", IntTag.valueOf(x));
                                 tag.put("y", IntTag.valueOf(y));
                                 tag.put("z", IntTag.valueOf(z));
@@ -445,7 +464,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                             || finalMask == 0 && biomes != null) {
                         this.send();
                     }
-                    if (finalizer != null) finalizer.run();
+                    if (finalizer != null) {
+                        finalizer.run();
+                    }
                 };
             }
 
@@ -469,7 +490,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         synchronized (lock) {
             try {
                 lock.acquire();
-                final PalettedContainer<BlockState> blocks =section.getStates();
+                final PalettedContainer<BlockState> blocks = section.getStates();
 
                 PalettedContainerAccessor<BlockState> containerAccessor = (PalettedContainerAccessor<BlockState>) (Object) blocks;
                 PalettedContainerDataAccessor<BlockState> dataAccessor =
@@ -520,7 +541,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
     }
 
     private char adaptToChar(BlockState state) {
-        if (state == null) return BlockTypesCache.ReservedIDs.AIR;
+        if (state == null) {
+            return BlockTypesCache.ReservedIDs.AIR;
+        }
         return adapter.adaptToChar(state);
     }
 
@@ -579,7 +602,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
             if (entity.getUUID().equals(uuid)) {
                 CompoundTag tag = new CompoundTag();
                 entity.save(tag);
-                return FaweCompoundTag.of(() -> (LinCompoundTag) adapter.toNativeLin(tag));
+                return FaweCompoundTag.of(NBTConverter.fromNative(tag));
             }
         }
         for (final FaweCompoundTag tag : entities()) {
@@ -669,14 +692,14 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 entities, Entity::getUUID, e -> {
             CompoundTag tag = new CompoundTag();
             e.save(tag);
-            return FaweCompoundTag.of(() -> (LinCompoundTag) adapter.toNativeLin(tag));
+            return FaweCompoundTag.of(() -> NBTConverter.fromNative(tag));
         }
         );
     }
 
     @Override
     public BiomeType getBiomeType(final int x, final int y, final int z) {
-        LevelChunkSection section = getSctions(false)[(y >> 4) - getMinSectionPosition()];
+        LevelChunkSection section = getSections(false)[(y >> 4) - getMinSectionPosition()];
         Holder<Biome> biome = section.getNoiseBiome(x >> 2, (y & 15) >> 2, z >> 2);
         return FabricPlatformAdapter.adapt(biome, serverLevel);
     }
@@ -732,7 +755,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         synchronized (this) {
             for (int i = getMinSectionPosition(); i <= getMaxSectionPosition(); i++) {
                 int layer = i - getMinSectionPosition();
-                if (!hasSection(i) || super.blocks[layer] == null) continue;
+                if (!hasSection(i) || super.blocks[layer] == null) {
+                    continue;
+                }
                 LevelChunkSection existing = getSections(true)[layer];
                 try {
                     PalettedContainerAccessor<BlockState> containerAccessor =
@@ -742,7 +767,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     Palette<BlockState> palette = dataAccessor.fawe$getPalette();
 
                     if (palette instanceof LinearPalette || palette instanceof HashMapPalette) {
-                        if (palette.getSize() == 1) continue;
+                        if (palette.getSize() == 1) {
+                            continue;
+                        }
                     } else {
                         super.trim(false, i);
                         continue;
@@ -762,7 +789,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
             final PalettedContainerRO<Holder<Biome>> data
     ) {
         BiomeType[] sectionBiomes;
-        if (biomes == null || (sectionBiomes = biomes[sectionIndex]) == null) return null;
+        if (biomes == null || (sectionBiomes = biomes[sectionIndex]) == null) {
+            return null;
+        }
 
         PalettedContainer<Holder<Biome>> biomeData = data.recreate();
         for (int y = 0, index = 0; y < 4; y++) {
@@ -772,8 +801,10 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     if (biomeType == null) {
                         biomeData.set(x, y, z, data.get(x, y, z));
                     } else {
-                        biomeData.set(x, y, z,
-                                biomeHolderIdMap.byIdOrThrow(adapter.getInternalBiomeId(biomeType)));
+                        biomeData.set(
+                                x, y, z,
+                                biomeHolderIdMap.byIdOrThrow(adapter.getInternalBiomeId(biomeType))
+                        );
                     }
                 }
             }
