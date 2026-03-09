@@ -175,6 +175,24 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 int getSectionIndex = layerNo - getMinSectionPosition();
                 int setSectionIndex = layerNo - set.getMinSectionPosition();
 
+                if (set.hasSection(layerNo)) {
+                    char[] arr = set.load(layerNo);
+                    LOGGER.info("layer={} setMin={} setMax={} arr={} arr[0]={}",
+                            layerNo, set.getMinSectionPosition(), set.getMaxSectionPosition(),
+                            arr == null ? "null" : "len=" + arr.length,
+                            arr == null ? -1 : (int)arr[0]);
+                    if (arr != null) {
+                        for (int idx = 0; idx < arr.length; idx++) {
+                            if (arr[idx] != BlockTypesCache.ReservedIDs.__RESERVED__) {
+                                LOGGER.info("  first non-reserved: idx={} ordinal={} state={}",
+                                        idx, (int)arr[idx],
+                                        arr[idx] < BlockTypesCache.states.length ? BlockTypesCache.states[arr[idx]] : "oor");
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 if (!set.hasSection(layerNo)) {
                     // 没有方块变化，但可能有生物群系
                     if (biomes == null) {

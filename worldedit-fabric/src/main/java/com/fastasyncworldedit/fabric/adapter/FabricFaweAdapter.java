@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.sk89q.worldedit.fabric.FabricAdapter;
 import com.sk89q.worldedit.fabric.FabricWorldEdit;
+import com.sk89q.worldedit.internal.block.BlockStateIdAccess;
 import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.registry.state.BooleanProperty;
 import com.sk89q.worldedit.registry.state.DirectionalProperty;
@@ -17,7 +18,6 @@ import com.sk89q.worldedit.world.block.BlockTypesCache;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.apache.logging.log4j.Logger;
 
@@ -128,6 +128,20 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
                         }
                 );
             }
+            net.minecraft.world.level.block.state.BlockState nmsStoneState =
+                    net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            LOGGER.info("NMS stone BLOCK_STATE_REGISTRY.getId={}", Block.BLOCK_STATE_REGISTRY.getId(nmsStoneState));
+            LOGGER.info("NMS stone Block.getId={}", Block.getId(nmsStoneState));
+            LOGGER.info("NMS stone stateById(1)={}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(
+                            Block.BLOCK_STATE_REGISTRY.byId(1).getBlock()));
+
+            BlockState weStone = com.sk89q.worldedit.world.block.BlockTypes.STONE.getDefaultState();
+            net.minecraft.world.level.block.state.BlockState adapted = FabricAdapter.adapt(weStone);
+            LOGGER.info("WE stone adapted={}",
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(adapted.getBlock()));
+            LOGGER.info("WE stone adapted REGISTRY.getId={}", Block.BLOCK_STATE_REGISTRY.getId(adapted));
+
         } catch (Exception e) {
             e.printStackTrace();
         } finally {

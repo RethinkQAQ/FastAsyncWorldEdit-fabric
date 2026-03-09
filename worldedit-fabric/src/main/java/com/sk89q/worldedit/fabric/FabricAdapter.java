@@ -188,11 +188,7 @@ public final class FabricAdapter {
     }
 
     public static net.minecraft.world.level.block.state.BlockState adapt(BlockState blockState) {
-        int blockStateId = BlockStateIdAccess.getBlockStateId(blockState);
-        if (!BlockStateIdAccess.isValidInternalId(blockStateId)) {
-            return FabricTransmogrifier.transmogToMinecraft(blockState);
-        }
-        return Block.stateById(blockStateId);
+        return FabricTransmogrifier.transmogToMinecraft(blockState);
     }
 
     public static BlockState adapt(net.minecraft.world.level.block.state.BlockState blockState) {

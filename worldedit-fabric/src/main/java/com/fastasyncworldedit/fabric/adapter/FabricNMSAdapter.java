@@ -6,6 +6,7 @@ import com.fastasyncworldedit.core.util.MathMan;
 import com.fastasyncworldedit.core.util.ReflectionUtils;
 import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.world.block.BlockTypesCache;
+import net.minecraft.world.level.block.Block;
 import org.apache.logging.log4j.Logger;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +32,13 @@ public class FabricNMSAdapter {
             FabricFaweAdapter adapter,   // 替代 CachedBukkitAdapter
             final boolean globalKindaDoesNotExist
     ) {
+
+        // ordinal 14857 对应的 ibd
+        LOGGER.info("ordinalToIbdID[14857]={}", adapter.ordinalToIbdID[14857]);
+        net.minecraft.world.level.block.state.BlockState s = Block.BLOCK_STATE_REGISTRY.byId(adapter.ordinalToIbdID[14857]);
+        LOGGER.info("byId result={}", s == null ? "null" :
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()));
+
         int numPaletteEntries = 0;
         for (int i = 0; i < 4096; i++) {
             int ordinal = set[i];
@@ -57,6 +65,13 @@ public class FabricNMSAdapter {
             FabricFaweAdapter adapter,   // 替代 CachedBukkitAdapter
             final boolean globalKindaDoesNotExist
     ) {
+
+        // ordinal 14857 对应的 ibd
+        LOGGER.info("ordinalToIbdID[14857]={}", adapter.ordinalToIbdID[14857]);
+        net.minecraft.world.level.block.state.BlockState s = Block.BLOCK_STATE_REGISTRY.byId(adapter.ordinalToIbdID[14857]);
+        LOGGER.info("byId result={}", s == null ? "null" :
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()));
+
         int numPaletteEntries = 0;
         char[] getArr = null;
         for (int i = 0; i < 4096; i++) {
