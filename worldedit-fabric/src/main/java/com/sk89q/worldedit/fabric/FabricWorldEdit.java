@@ -155,8 +155,6 @@ public class FabricWorldEdit implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Server PID: " + ProcessHandle.current().pid());
-
         this.container = FabricLoader.getInstance().getModContainer("worldedit").orElseThrow(
                 () -> new IllegalStateException("WorldEdit mod missing in Fabric")
         );
@@ -189,7 +187,7 @@ public class FabricWorldEdit implements ModInitializer {
         AttackBlockCallback.EVENT.register(this::onLeftClickBlock);
         UseBlockCallback.EVENT.register(this::onRightClickBlock);
         UseItemCallback.EVENT.register(this::onRightClickAir);
-        LOGGER.info("WorldEdit for Fabric (version " + getInternalVersion() + ") is loaded");
+        LOGGER.info("FastAsyncWorldEdit for Fabric (version " + getInternalVersion() + ") is loaded");
     }
 
     private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment) {

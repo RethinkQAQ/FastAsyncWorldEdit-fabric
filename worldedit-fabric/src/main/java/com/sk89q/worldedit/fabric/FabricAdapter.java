@@ -19,6 +19,7 @@
 
 package com.sk89q.worldedit.fabric;
 
+import com.fastasyncworldedit.fabric.adapter.FabricFaweAdapter;
 import com.mojang.serialization.Codec;
 import com.sk89q.worldedit.blocks.BaseItemStack;
 import com.sk89q.worldedit.extension.platform.Actor;
@@ -188,6 +189,16 @@ public final class FabricAdapter {
     }
 
     public static net.minecraft.world.level.block.state.BlockState adapt(BlockState blockState) {
+        FabricFaweAdapter adapter = FabricFaweAdapter.getInstance();
+        if (adapter.initialised) {  // 只有完全初始化完成才用快速路径
+            int ordinal = blockState.getOrdinalChar();
+            if (ordinal < adapter.getOrdinalToIbdID().length) {
+                int ibd = adapter.getOrdinalToIbdID()[ordinal];
+                net.minecraft.world.level.block.state.BlockState nms =
+                        Block.BLOCK_STATE_REGISTRY.byId(ibd);
+                if (nms != null) return nms;
+            }
+        }
         return FabricTransmogrifier.transmogToMinecraft(blockState);
     }
 

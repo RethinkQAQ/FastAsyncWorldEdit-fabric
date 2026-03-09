@@ -37,7 +37,7 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
 
     protected int[] ibdToOrdinal = null;
     protected int[] ordinalToIbdID = null;
-    protected boolean initialised = false;
+    public boolean initialised = false;
     protected Map<String, List<Property<?>>> allBlockProperties = null;
 
     private FabricFaweAdapter() {

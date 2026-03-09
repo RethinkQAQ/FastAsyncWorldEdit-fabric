@@ -177,10 +177,6 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
 
                 if (set.hasSection(layerNo)) {
                     char[] arr = set.load(layerNo);
-                    LOGGER.info("layer={} setMin={} setMax={} arr={} arr[0]={}",
-                            layerNo, set.getMinSectionPosition(), set.getMaxSectionPosition(),
-                            arr == null ? "null" : "len=" + arr.length,
-                            arr == null ? -1 : (int)arr[0]);
                     if (arr != null) {
                         for (int idx = 0; idx < arr.length; idx++) {
                             if (arr[idx] != BlockTypesCache.ReservedIDs.__RESERVED__) {

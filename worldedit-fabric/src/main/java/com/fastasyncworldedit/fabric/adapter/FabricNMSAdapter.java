@@ -15,8 +15,6 @@ import java.util.function.IntFunction;
 
 public class FabricNMSAdapter {
 
-    private static final Logger LOGGER = LogManagerCompat.getLogger();
-
     private static final ConcurrentHashMap<String, ConcurrentHashMap<IntPair, ChunkSendLock>> WORLD_SENDING_CHUNKS =
             new ConcurrentHashMap<>();
 
@@ -32,13 +30,6 @@ public class FabricNMSAdapter {
             FabricFaweAdapter adapter,   // 替代 CachedBukkitAdapter
             final boolean globalKindaDoesNotExist
     ) {
-
-        // ordinal 14857 对应的 ibd
-        LOGGER.info("ordinalToIbdID[14857]={}", adapter.ordinalToIbdID[14857]);
-        net.minecraft.world.level.block.state.BlockState s = Block.BLOCK_STATE_REGISTRY.byId(adapter.ordinalToIbdID[14857]);
-        LOGGER.info("byId result={}", s == null ? "null" :
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()));
-
         int numPaletteEntries = 0;
         for (int i = 0; i < 4096; i++) {
             int ordinal = set[i];
@@ -65,13 +56,6 @@ public class FabricNMSAdapter {
             FabricFaweAdapter adapter,   // 替代 CachedBukkitAdapter
             final boolean globalKindaDoesNotExist
     ) {
-
-        // ordinal 14857 对应的 ibd
-        LOGGER.info("ordinalToIbdID[14857]={}", adapter.ordinalToIbdID[14857]);
-        net.minecraft.world.level.block.state.BlockState s = Block.BLOCK_STATE_REGISTRY.byId(adapter.ordinalToIbdID[14857]);
-        LOGGER.info("byId result={}", s == null ? "null" :
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()));
-
         int numPaletteEntries = 0;
         char[] getArr = null;
         for (int i = 0; i < 4096; i++) {
