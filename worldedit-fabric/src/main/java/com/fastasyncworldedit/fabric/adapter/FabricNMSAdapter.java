@@ -85,13 +85,12 @@ public class FabricNMSAdapter {
             int[] paletteToBlock,
             int[] blocksCopy,
             char[] set,
-            FabricFaweAdapter adapter,   // 替代 CachedBukkitAdapter
+            FabricFaweAdapter adapter,
             int numPaletteEntries,
             boolean globalKindaDoesNotExist
     ) {
         int bitsPerEntry = MathMan.log2nlz(numPaletteEntries - 1);
         if (!globalKindaDoesNotExist && bitsPerEntry > 8 && adapter != null) {
-            // 全局调色板：用 adapter 提供的 ordinal 映射数组
             System.arraycopy(adapter.getIbdToOrdinal(), 0, paletteToBlock,
                     0, adapter.getIbdToOrdinal().length);
             System.arraycopy(adapter.getOrdinalToIbdID(), 0, blockToPalette,

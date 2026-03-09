@@ -5,6 +5,9 @@ import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import org.apache.logging.log4j.Logger;
 
+import java.util.Queue;
+import java.util.concurrent.FutureTask;
+
 public class FabricQueueHandler extends QueueHandler {
 
     private static final Logger LOGGER = LogManagerCompat.getLogger();
@@ -22,28 +25,29 @@ public class FabricQueueHandler extends QueueHandler {
     @Override
     public void run() {
         try {
-            java.lang.reflect.Field f = com.fastasyncworldedit.core.queue.implementation.QueueHandler.class
-                    .getDeclaredField("syncTasks");
-            f.setAccessible(true);
-            java.util.concurrent.ConcurrentLinkedQueue<Runnable> syncTasks =
-                    (java.util.concurrent.ConcurrentLinkedQueue<Runnable>) f.get(this);
+            long start = System.currentTimeMillis();
+            long allocate = 50; // 每tick最多50ms
 
-            if (!syncTasks.isEmpty()) {
-                LOGGER.info("Draining {} syncTasks", syncTasks.size());
-                Runnable task;
-                while ((task = syncTasks.poll()) != null) {
-                    try {
-                        task.run();
-                    } catch (Throwable e) {
-                        LOGGER.error("Error running sync task", e);
-                    }
-                }
+            java.lang.reflect.Method operateMethod = QueueHandler.class.getDeclaredMethod(
+                    "operate", Queue.class, long.class, long.class
+            );
+            operateMethod.setAccessible(true);
+
+            java.lang.reflect.Field syncTasksField = QueueHandler.class.getDeclaredField("syncTasks");
+            syncTasksField.setAccessible(true);
+            java.lang.reflect.Field syncWhenFreeField = QueueHandler.class.getDeclaredField("syncWhenFree");
+            syncWhenFreeField.setAccessible(true);
+
+            Queue<FutureTask> syncTasks = (Queue<FutureTask>) syncTasksField.get(this);
+            Queue<FutureTask> syncWhenFree = (Queue<FutureTask>) syncWhenFreeField.get(this);
+
+            operateMethod.invoke(this, syncTasks, start, allocate);
+            if (System.currentTimeMillis() - start < allocate) {
+                operateMethod.invoke(this, syncWhenFree, start, allocate);
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to drain syncTasks", e);
+            LOGGER.error("Failed to run QueueHandler", e);
         }
-        // 也调用父类处理 syncWhenFree
-        super.run();
     }
 
     @Override

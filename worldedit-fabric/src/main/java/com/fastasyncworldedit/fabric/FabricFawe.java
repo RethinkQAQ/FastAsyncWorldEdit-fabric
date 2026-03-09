@@ -9,20 +9,15 @@ import com.fastasyncworldedit.core.regions.FaweMaskManager;
 import com.fastasyncworldedit.core.util.TaskManager;
 import com.fastasyncworldedit.fabric.adapter.FabricFaweAdapter;
 import com.mojang.authlib.GameProfile;
-import com.sk89q.worldedit.fabric.FabricServerHolder;
-import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.block.Block;
-import org.apache.logging.log4j.Logger;
 
 import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 
 public class FabricFawe implements IFawe {

@@ -66,7 +66,6 @@ public class FabricGetBlocks_COPY implements IChunkGet {
     // store
     protected void storeTile(BlockEntity blockEntity) {
         CompoundTag nbt = blockEntity.saveWithFullMetadata(serverLevel.registryAccess());
-        // TODO: FabricFaweAdapter
         titles.put(
                 BlockVector3.at(
                         blockEntity.getBlockPos().getX(),
@@ -80,7 +79,6 @@ public class FabricGetBlocks_COPY implements IChunkGet {
     protected void storeEntity(Entity entity) {
         CompoundTag compoundTag = new CompoundTag();
         entity.save(compoundTag);
-        //TODO FabricFaweAdapter adapter
         entities.add(FaweCompoundTag.of(NBTConverter.fromNative(compoundTag)));
     }
 
@@ -185,7 +183,7 @@ public class FabricGetBlocks_COPY implements IChunkGet {
     }
 
     @Override
-    public @Nullable char[] loadIfPresent(int layer) {
+    public char @Nullable [] loadIfPresent(int layer) {
         layer -= getMinSectionPosition();
         return blocks[layer];
     }

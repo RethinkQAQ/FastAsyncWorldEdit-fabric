@@ -451,7 +451,7 @@ public class FabricWorld extends AbstractWorld {
                 net.minecraft.nbt.CompoundTag tag = blockEntity.saveWithId(serverWorld.registryAccess());
                 state = state.toBaseBlock(LazyReference.from(() -> NBTConverter.fromNative(tag)));
             }
-            extent.setBlock(vec, state.toBaseBlock());
+            extent.setBlock(vec.x(), vec.y(), vec.z(), state.toBaseBlock());
 
             if (options.shouldRegenBiomes()) {
                 BiomeType biome = getBiomeInChunk(vec, chunk);

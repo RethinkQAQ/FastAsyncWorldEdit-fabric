@@ -21,6 +21,7 @@ import net.minecraft.core.IdMap;
 import net.minecraft.core.Registry;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.util.ZeroBitStorage;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.GlobalPalette;
 import net.minecraft.world.level.chunk.HashMapPalette;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.chunk.LinearPalette;
 import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.SingleValuePalette;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import org.apache.logging.log4j.Logger;
@@ -64,42 +67,40 @@ public class FabricPlatformAdapter extends FabricNMSAdapter {
         if (chunk != null) {
             return CompletableFuture.completedFuture(chunk);
         }
-        if (Fawe.isMainThread()) {
-            return CompletableFuture.completedFuture(
-                    serverLevel.getChunk(chunkX, chunkZ)
-            );
-        }
-        return CompletableFuture.supplyAsync(() -> TaskManager.taskManager().sync(
-                () -> serverLevel.getChunk(chunkX, chunkZ)
-        ));
+        return serverLevel.getChunkSource()
+                .getChunkFuture(chunkX, chunkZ, ChunkStatus.FULL, true)
+                .thenApply(result -> {
+                    ChunkAccess access = result.orElse(null);
+                    if (access instanceof LevelChunk levelChunk) {
+                        return levelChunk;
+                    }
+                    throw new RuntimeException("Failed to load chunk at " + chunkX + "," + chunkZ);
+                });
     }
 
     public static void sendChunk(IntPair pair, ServerLevel serverLevel, int chunkX, int chunkZ) {
-        LevelChunk levelChunk = serverLevel.getChunkSource().getChunkNow(chunkX, chunkZ);
-        if (levelChunk == null) return;
-
-        StampLockHolder lockHolder = new StampLockHolder();
-        beginChunkPacketSend(serverLevel.dimension().location().toString(), pair, lockHolder);
-        if (lockHolder.chunkLock == null) {
-            return;
-        }
-
         serverLevel.getServer().execute(() -> {
             try {
+                LevelChunk levelChunk = serverLevel.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (levelChunk == null) {
+                    return;
+                }
                 ClientboundLevelChunkWithLightPacket packet = new ClientboundLevelChunkWithLightPacket(
                         levelChunk,
                         serverLevel.getChunkSource().getLightEngine(),
                         null,
                         null
                 );
-                serverLevel.getChunkSource().chunkMap.getPlayers(new ChunkPos(chunkX, chunkZ), false)
+                serverLevel.getChunkSource().chunkMap
+                        .getPlayers(new ChunkPos(chunkX, chunkZ), false)
                         .forEach(p -> p.connection.send(packet));
-            } finally {
-                endChunkPacketSend(serverLevel.dimension().location().toString(), pair, lockHolder);
+            } catch (Exception e) {
+                LOGGER.error("Error sending chunk {},{}", chunkX, chunkZ, e);
             }
         });
     }
 
+    @SuppressWarnings("unchecked")
     public static List<Entity> getEntities(LevelChunk chunk) {
         ServerLevel level = (ServerLevel) chunk.getLevel();
         PersistentEntitySectionManager<Entity> entityManager =

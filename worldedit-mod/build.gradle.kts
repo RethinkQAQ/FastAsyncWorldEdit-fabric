@@ -65,35 +65,35 @@ val fabricZipTree = zipTree(
 
 val mergeManifests = tasks.register<MergeManifests>("mergeManifests") {
     // TODO Extract forgeZipTree outside of this task when possible
-    val forgeZipTree = zipTree(
+/*    val forgeZipTree = zipTree(
         project(":worldedit-neoforge").tasks.named("jarJar").map { it.outputs.files.singleFile }
-    )
+    )*/
 
     dependsOn(
         project(":worldedit-fabric").tasks.named<RemapJarTask>("remapShadowJar"),
-        project(":worldedit-neoforge").tasks.named("jarJar")
+//        project(":worldedit-neoforge").tasks.named("jarJar")
     )
     inputManifests.from(
-        fabricZipTree.matching { include("META-INF/MANIFEST.MF") },
-        forgeZipTree.matching { include("META-INF/MANIFEST.MF") }
+        fabricZipTree.matching { include("META-INF/MANIFEST.MF") }
+//        forgeZipTree.matching { include("META-INF/MANIFEST.MF") }
     )
     outputManifest.set(project.layout.buildDirectory.file("mergeManifests/MANIFEST.MF"))
 }
 
 tasks.register<Jar>("jar") {
-    val forgeZipTree = zipTree(
+/*    val forgeZipTree = zipTree(
         project(":worldedit-neoforge").tasks.named("jarJar").map { it.outputs.files.singleFile }
-    )
+    )*/
 
     dependsOn(
         project(":worldedit-fabric").tasks.named<RemapJarTask>("remapShadowJar"),
-        project(":worldedit-neoforge").tasks.named("jarJar"),
+//        project(":worldedit-neoforge").tasks.named("jarJar"),
         mergeManifests
     )
-    from(fabricZipTree) {
+/*    from(fabricZipTree) {
         exclude("META-INF/MANIFEST.MF")
-    }
-    from(forgeZipTree) {
+    }*/
+    from(fabricZipTree) {
         exclude("META-INF/MANIFEST.MF")
         // Duplicated first-party files
         exclude("META-INF/services/org.enginehub.piston.CommandManagerService")

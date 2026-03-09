@@ -325,6 +325,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                         }
                     }
                 }
+
             }
 
             // 高度图和光照
@@ -443,7 +444,6 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                                 tag.put("x", IntTag.valueOf(x));
                                 tag.put("y", IntTag.valueOf(y));
                                 tag.put("z", IntTag.valueOf(z));
-                                // Fabric: load 替代 loadWithComponents
                                 tileEntity.loadWithComponents(tag, nmsWorld.registryAccess());
                             }
                         }
@@ -633,7 +633,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         if (lighting != null) {
             lightUpdate = true;
             try {
-                if (levelChunk == null) return;
+                if (levelChunk == null) {
+                    return;
+                }
                 fillLightNibble(lighting, LightLayer.BLOCK, minSectionPosition, maxSectionPosition);
             } catch (Throwable e) {
                 LOGGER.error("Error setting block lighting", e);
@@ -646,7 +648,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         if (lighting != null) {
             lightUpdate = true;
             try {
-                if (levelChunk == null) return;
+                if (levelChunk == null) {
+                    return;
+                }
                 fillLightNibble(lighting, LightLayer.SKY, minSectionPosition, maxSectionPosition);
             } catch (Throwable e) {
                 LOGGER.error("Error setting sky lighting", e);
@@ -818,7 +822,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
 
     private void fillLightNibble(char[][] light, LightLayer lightLayer, int minSectionPosition, int maxSectionPosition) {
         for (int Y = 0; Y <= maxSectionPosition - minSectionPosition; Y++) {
-            if (light[Y] == null) {
+            if (Y >= light.length || light[Y] == null) {
                 continue;
             }
             SectionPos sectionPos = SectionPos.of(levelChunk.getPos(), Y + minSectionPosition);

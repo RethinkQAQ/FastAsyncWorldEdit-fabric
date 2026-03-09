@@ -19,6 +19,7 @@
 
 package com.sk89q.worldedit.fabric;
 
+import com.fastasyncworldedit.core.configuration.Caption;
 import com.sk89q.util.StringUtil;
 import com.sk89q.worldedit.blocks.BaseItemStack;
 import com.sk89q.worldedit.entity.BaseEntity;
@@ -35,6 +36,7 @@ import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.formatting.WorldEditText;
 import com.sk89q.worldedit.util.formatting.component.TextUtils;
 import com.sk89q.worldedit.util.formatting.text.Component;
+import com.sk89q.worldedit.util.formatting.text.TranslatableComponent;
 import com.sk89q.worldedit.util.formatting.text.serializer.gson.GsonComponentSerializer;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BaseBlock;
@@ -170,6 +172,7 @@ public class FabricPlayer extends AbstractPlayerActor {
 
     @Override
     public void print(Component component) {
+        component = Caption.color(TranslatableComponent.of("prefix", component), getLocale());
         this.player.sendSystemMessage(net.minecraft.network.chat.Component.Serializer.fromJson(
                 GsonComponentSerializer.INSTANCE.serialize(WorldEditText.format(component, getLocale())),
                 player.level().registryAccess()
