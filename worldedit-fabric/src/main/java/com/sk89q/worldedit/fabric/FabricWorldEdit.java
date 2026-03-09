@@ -329,6 +329,7 @@ public class FabricWorldEdit implements ModInitializer {
     private void onStopServer(MinecraftServer minecraftServer) {
         //fawe start
         Fawe.instance().onDisable();
+        Fawe.reset();
         //fawe end
         WorldEdit worldEdit = WorldEdit.getInstance();
         worldEdit.getSessionManager().unload();

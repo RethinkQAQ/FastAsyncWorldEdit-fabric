@@ -24,7 +24,7 @@ public class FabricFawe implements IFawe {
 
     private final MinecraftServer server;
     private final FabricTaskManager taskManager;
-    private FabricQueueHandler queueHandler;
+    private final FabricQueueHandler queueHandler;
 
     private final File configDir;
 

@@ -8,11 +8,13 @@ import com.fastasyncworldedit.core.queue.IQueueExtent;
 import com.fastasyncworldedit.core.util.MathMan;
 import com.fastasyncworldedit.core.util.TaskManager;
 import com.fastasyncworldedit.fabric.adapter.FabricPlatformAdapter;
+import com.sk89q.worldedit.fabric.FaweThreadedLevelLightEngine;
 import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArraySet;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.ChunkPos;
@@ -102,10 +104,17 @@ public class FabricStarlightRelighter implements Relighter {
         });
     }
 
-    private void invokeRelight(Set<ChunkPos> coords, Runnable andThen) {
-        ThreadedLevelLightEngine lightEngine = (ThreadedLevelLightEngine) serverLevel.getChunkSource().getLightEngine();
+/*    private void invokeRelight(Set<ChunkPos> coords, Runnable andThen) {
+        ThreadedLevelLightEngine lightEngine =
+                (ThreadedLevelLightEngine) serverLevel.getChunkSource().getLightEngine();
 
         List<CompletableFuture<?>> lightFutures = new ArrayList<>();
+        for (ChunkPos pos : coords) {
+            LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk == null) continue;
+            lightEngine.setLightEnabled(pos, false);
+            lightEngine.updateSectionStatus(SectionPos.of(pos, serverLevel.getMinSection()), false);
+        }
         for (ChunkPos pos : coords) {
             LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) continue;
@@ -117,14 +126,29 @@ public class FabricStarlightRelighter implements Relighter {
                     TaskManager.taskManager().task(() -> postProcessChunks(coords));
                     TaskManager.taskManager().async(andThen);
                 });
+    }*/
+
+    private void invokeRelight(Set<ChunkPos> coords, Runnable andThen) {
+        FaweThreadedLevelLightEngine lightEngine = (FaweThreadedLevelLightEngine) serverLevel.getChunkSource().getLightEngine();
+        lightEngine.fawe$relightChunks(
+                coords,
+                pos -> {},
+                relit -> {
+                    TaskManager.taskManager().task(() -> postProcessChunks(coords));
+                    TaskManager.taskManager().async(andThen);
+                }
+        );
     }
 
     private void postProcessChunks(Set<ChunkPos> coords) {
         boolean delay = Settings.settings().LIGHTING.DELAY_PACKET_SENDING;
         for (final ChunkPos pos : coords) {
-            if (delay) {
+            if (delay || true) {
                 FabricPlatformAdapter.sendChunk(
-                        new IntPair(pos.x, pos.z), serverLevel, pos.x, pos.z
+                        new IntPair(pos.x, pos.z),
+                        serverLevel,
+                        pos.x,
+                        pos.z
                 );
             }
         }

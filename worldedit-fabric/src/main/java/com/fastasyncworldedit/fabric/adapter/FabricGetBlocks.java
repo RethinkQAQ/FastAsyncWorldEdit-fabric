@@ -31,10 +31,12 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -62,6 +64,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -175,7 +178,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 int getSectionIndex = layerNo - getMinSectionPosition();
                 int setSectionIndex = layerNo - set.getMinSectionPosition();
 
-                if (set.hasSection(layerNo)) {
+                /*if (set.hasSection(layerNo)) {
                     char[] arr = set.load(layerNo);
                     if (arr != null) {
                         for (int idx = 0; idx < arr.length; idx++) {
@@ -187,7 +190,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                             }
                         }
                     }
-                }
+                }*/
 
                 if (!set.hasSection(layerNo)) {
                     // 没有方块变化，但可能有生物群系
@@ -346,6 +349,10 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
             for (Map.Entry<HeightMapType, int[]> entry : set.getHeightMaps().entrySet()) {
                 setHeightmapToGet(entry.getKey(), entry.getValue());
             }
+            LOGGER.info("chunk {},{} skyLight={} blockLight={}",
+                    chunkX, chunkZ,
+                    set.getSkyLight() == null ? "null" : "len=" + set.getSkyLight().length,
+                    set.getLight() == null ? "null" : "len=" + set.getLight().length);
             setLightingToGet(set.getLight(), set.getMinSectionPosition(), set.getMaxSectionPosition());
             setSkyLightingToGet(set.getSkyLight(), set.getMinSectionPosition(), set.getMaxSectionPosition());
 
@@ -471,10 +478,9 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 int finalMask = bitMask != 0 ? bitMask : lightUpdate ? set.getBitMask() : 0;
                 callback = () -> {
                     nmsChunk.setLightCorrect(true);
-                    //nmsChunk.mustNotSave = false;
                     nmsChunk.setUnsaved(true);
                     if (!set.getSideEffectSet().shouldApply(SideEffect.LIGHTING)
-                            || !Settings.settings().LIGHTING.DELAY_PACKET_SENDING
+                            /*|| !Settings.settings().LIGHTING.DELAY_PACKET_SENDING*/
                             || finalMask == 0 && biomes != null) {
                         this.send();
                     }

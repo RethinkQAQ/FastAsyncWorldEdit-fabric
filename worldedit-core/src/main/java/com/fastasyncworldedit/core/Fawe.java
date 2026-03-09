@@ -260,6 +260,10 @@ public class Fawe {
         }
     }
 
+    public static void reset() {
+        instance = null;
+    }
+
     public void onDisable() {
         if (platform().getPreloader(false) != null) {
             platform().getPreloader(false).cancel();
