@@ -1,20 +1,21 @@
 {
     "schemaVersion": 1,
-    "id": "worldedit",
+    "id": "fastasyncworldedit",
     "version": "${version}",
 
-    "name": "WorldEdit",
-    "description": "WorldEdit is an easy-to-use in-game world editor for Minecraft, supporting both single- and multi-player.",
+    "name": "FastAsyncWorldEdit",
+    "description": "FastAsyncWorldEdit is a fork of WorldEdit that has huge speed and memory improvements and considerably more features.",
     "authors": [
         "sk89q",
         "wizjany",
         "TomyLobo",
         "kenzierocks",
-        "Me4502"
+        "Me4502",
+        "RethinkQAQ"
     ],
     "contact": {
-        "homepage": "https://enginehub.org/worldedit/",
-        "sources": "https://github.com/EngineHub/WorldEdit"
+        "homepage": "https://intellectualsites.github.io/download/",
+        "sources": "https://github.com/IntellectualSites/FastAsyncWorldEdit"
     },
 
     "license": "GPL3",
@@ -30,7 +31,7 @@
     "depends": {
         "fabricloader": ">=0.4.0",
         "fabric-api-base": "*",
-      "fabric-command-api-v2": "*",
+        "fabric-command-api-v2": "*",
         "fabric-lifecycle-events-v1": "*",
         "fabric-events-interaction-v0": "*",
         "fabric-networking-api-v1": "*"
