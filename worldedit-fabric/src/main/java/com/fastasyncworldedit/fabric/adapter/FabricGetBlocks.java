@@ -847,6 +847,12 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
         }
     }
 
+    @Override
+    public boolean hasSection(int layer) {
+        layer -= getMinSectionPosition();
+        return getSections(false)[layer] != null;
+    }
+
     public LevelChunkSection[] getSections(boolean force) {
         force &= forceLoadSections;
         LevelChunkSection[] tmp = sections;

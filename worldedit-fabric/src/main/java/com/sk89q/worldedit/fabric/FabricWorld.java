@@ -46,6 +46,7 @@ import com.sk89q.worldedit.fabric.internal.NBTConverter;
 import com.sk89q.worldedit.function.mask.AbstractExtentMask;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.internal.Constants;
+import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.math.BlockVector2;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.math.Vector3;
@@ -112,6 +113,7 @@ import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import org.apache.logging.log4j.Logger;
 import org.enginehub.linbus.common.LinTagId;
 import org.enginehub.linbus.tree.LinCompoundTag;
 
@@ -139,6 +141,8 @@ import static com.google.common.base.Preconditions.checkState;
  * An adapter to Minecraft worlds for WorldEdit.
  */
 public class FabricWorld extends AbstractWorld {
+
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
 
     private static final RandomSource random = RandomSource.create();
 
