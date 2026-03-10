@@ -128,19 +128,6 @@ public class FabricFaweAdapter implements FAWEPlatformAdapterImpl {
                         }
                 );
             }
-            net.minecraft.world.level.block.state.BlockState nmsStoneState =
-                    net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-            LOGGER.info("NMS stone BLOCK_STATE_REGISTRY.getId={}", Block.BLOCK_STATE_REGISTRY.getId(nmsStoneState));
-            LOGGER.info("NMS stone Block.getId={}", Block.getId(nmsStoneState));
-            LOGGER.info("NMS stone stateById(1)={}",
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(
-                            Block.BLOCK_STATE_REGISTRY.byId(1).getBlock()));
-
-            BlockState weStone = com.sk89q.worldedit.world.block.BlockTypes.STONE.getDefaultState();
-            net.minecraft.world.level.block.state.BlockState adapted = FabricAdapter.adapt(weStone);
-            LOGGER.info("WE stone adapted={}",
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(adapted.getBlock()));
-            LOGGER.info("WE stone adapted REGISTRY.getId={}", Block.BLOCK_STATE_REGISTRY.getId(adapted));
 
         } catch (Exception e) {
             e.printStackTrace();

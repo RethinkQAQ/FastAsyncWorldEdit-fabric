@@ -349,10 +349,6 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
             for (Map.Entry<HeightMapType, int[]> entry : set.getHeightMaps().entrySet()) {
                 setHeightmapToGet(entry.getKey(), entry.getValue());
             }
-            LOGGER.info("chunk {},{} skyLight={} blockLight={}",
-                    chunkX, chunkZ,
-                    set.getSkyLight() == null ? "null" : "len=" + set.getSkyLight().length,
-                    set.getLight() == null ? "null" : "len=" + set.getLight().length);
             setLightingToGet(set.getLight(), set.getMinSectionPosition(), set.getMaxSectionPosition());
             setSkyLightingToGet(set.getSkyLight(), set.getMinSectionPosition(), set.getMaxSectionPosition());
 

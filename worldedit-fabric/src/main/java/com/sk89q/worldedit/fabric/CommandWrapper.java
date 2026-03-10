@@ -61,11 +61,10 @@ public final class CommandWrapper {
 
         Command<CommandSourceStack> commandRunner = ctx -> {
             String input = ctx.getInput();
-            String weInput = input.startsWith("/") ? input : "/" + input;
             WorldEdit.getInstance().getEventBus().post(
                     new com.sk89q.worldedit.event.platform.CommandEvent(
                             adaptCommandSource(ctx.getSource()),
-                            weInput
+                            input
                     )
             );
             return 0;
