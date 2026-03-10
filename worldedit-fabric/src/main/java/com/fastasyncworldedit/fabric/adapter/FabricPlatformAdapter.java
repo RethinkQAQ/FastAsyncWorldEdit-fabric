@@ -295,7 +295,7 @@ public class FabricPlatformAdapter extends FabricNMSAdapter {
                     paletteList.add(com.sk89q.worldedit.fabric.FabricAdapter.adapt(state));
                 }
             } else {
-                paletteList = List.of();
+                paletteList = null;
             }
 
             PalettedContainer<net.minecraft.world.level.block.state.BlockState>
@@ -307,39 +307,17 @@ public class FabricPlatformAdapter extends FabricNMSAdapter {
 
             IdMap<net.minecraft.world.level.block.state.BlockState> idList =
                     ((PalettedContainerAccessor<net.minecraft.world.level.block.state.BlockState>) (Object) blockStatePalettedContainer).fawe$getRegistry();
-            final Palette<net.minecraft.world.level.block.state.BlockState> nativePalette;
-            if (bitsPerEntry == 0) {
-                nativePalette = SingleValuePalette.create(
-                        bitsPerEntry,
-                        idList,
-                        blockStatePalettedContainer,
-                        new ArrayList<>(paletteList)
-                );
-            } else if (bitsPerEntry < 5) {
-                nativePalette = LinearPalette.create(
-                        bitsPerEntry,
-                        idList,
-                        blockStatePalettedContainer,
-                        new ArrayList<>(paletteList)
-                );
-            } else if (bitsPerEntry < 9) {
-                nativePalette = HashMapPalette.create(
-                        bitsPerEntry,
-                        idList,
-                        blockStatePalettedContainer,
-                        new ArrayList<>(paletteList)
-                );
-            } else {
-                nativePalette = GlobalPalette.create(
-                        bitsPerEntry,
-                        idList,
-                        blockStatePalettedContainer,
-                        null
-                );
-            }
 
             PalettedContainer.Configuration<net.minecraft.world.level.block.state.BlockState> configuration =
                     PalettedContainer.Strategy.SECTION_STATES.getConfiguration(Block.BLOCK_STATE_REGISTRY, bitsPerEntry);
+
+            final Palette<net.minecraft.world.level.block.state.BlockState> nativePalette =
+                    configuration.factory().create(
+                            configuration.bits(),
+                            idList,
+                            blockStatePalettedContainer,
+                            paletteList != null ? new ArrayList<>(paletteList) : null
+                    );
 
             PalettedContainer.Data<net.minecraft.world.level.block.state.BlockState> blockData =
                     PalettedContainerDataAccessor.fawe$create(

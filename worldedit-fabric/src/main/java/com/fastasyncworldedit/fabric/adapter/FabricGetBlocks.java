@@ -31,21 +31,17 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
-import net.minecraft.world.level.chunk.HashMapPalette;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.LinearPalette;
 import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
@@ -64,7 +60,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -177,20 +172,6 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
             for (int layerNo = getMinSectionPosition(); layerNo <= getMaxSectionPosition(); layerNo++) {
                 int getSectionIndex = layerNo - getMinSectionPosition();
                 int setSectionIndex = layerNo - set.getMinSectionPosition();
-
-                /*if (set.hasSection(layerNo)) {
-                    char[] arr = set.load(layerNo);
-                    if (arr != null) {
-                        for (int idx = 0; idx < arr.length; idx++) {
-                            if (arr[idx] != BlockTypesCache.ReservedIDs.__RESERVED__) {
-                                LOGGER.info("  first non-reserved: idx={} ordinal={} state={}",
-                                        idx, (int)arr[idx],
-                                        arr[idx] < BlockTypesCache.states.length ? BlockTypesCache.states[arr[idx]] : "oor");
-                                break;
-                            }
-                        }
-                    }
-                }*/
 
                 if (!set.hasSection(layerNo)) {
                     // 没有方块变化，但可能有生物群系
@@ -526,7 +507,7 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                 new BitArrayUnstretched(bitsPerEntry, 4096, blockStates).toRaw(data);
 
                 int num_palette;
-                if (palette instanceof LinearPalette || palette instanceof HashMapPalette) {
+                if (bitsPerEntry < 9) {
                     num_palette = palette.getSize();
                 } else {
                     adapter.mapFromGlobalPalette(data);
@@ -789,8 +770,8 @@ public class FabricGetBlocks extends AbstractFabricGetBlocks<ServerLevel, LevelC
                     PalettedContainerDataAccessor<BlockState> dataAccessor =
                             (PalettedContainerDataAccessor<BlockState>) (Object) containerAccessor.fawe$getData();
                     Palette<BlockState> palette = dataAccessor.fawe$getPalette();
-
-                    if (palette instanceof LinearPalette || palette instanceof HashMapPalette) {
+                    int paletteBits = dataAccessor.fawe$getStorage().getBits();
+                    if (paletteBits < 9) {
                         if (palette.getSize() == 1) {
                             continue;
                         }

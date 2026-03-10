@@ -26,6 +26,7 @@ import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.fabric.internal.FabricTransmogrifier;
 import com.sk89q.worldedit.fabric.internal.NBTConverter;
 import com.sk89q.worldedit.internal.block.BlockStateIdAccess;
+import com.sk89q.worldedit.internal.util.LogManagerCompat;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.math.Vector3;
 import com.sk89q.worldedit.registry.state.Property;
@@ -57,17 +58,20 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.Vec3;
+import org.apache.logging.log4j.Logger;
 import org.enginehub.linbus.tree.LinCompoundTag;
 
+import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
-import javax.annotation.Nullable;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
 public final class FabricAdapter {
+
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
 
     private FabricAdapter() {
     }
@@ -190,7 +194,7 @@ public final class FabricAdapter {
 
     public static net.minecraft.world.level.block.state.BlockState adapt(BlockState blockState) {
         FabricFaweAdapter adapter = FabricFaweAdapter.getInstance();
-        if (adapter.initialised) {  // 只有完全初始化完成才用快速路径
+        if (adapter.initialised) {
             int ordinal = blockState.getOrdinalChar();
             if (ordinal < adapter.getOrdinalToIbdID().length) {
                 int ibd = adapter.getOrdinalToIbdID()[ordinal];

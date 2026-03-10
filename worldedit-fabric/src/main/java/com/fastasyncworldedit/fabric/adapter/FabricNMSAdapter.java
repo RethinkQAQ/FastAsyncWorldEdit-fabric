@@ -15,6 +15,8 @@ import java.util.function.IntFunction;
 
 public class FabricNMSAdapter {
 
+    private static final Logger LOGGER = LogManagerCompat.getLogger();
+
     private static final ConcurrentHashMap<String, ConcurrentHashMap<IntPair, ChunkSendLock>> WORLD_SENDING_CHUNKS =
             new ConcurrentHashMap<>();
 
