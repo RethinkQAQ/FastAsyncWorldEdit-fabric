@@ -118,6 +118,33 @@ public class SelectionCommands {
     }
 
     @Command(
+            name = "/pos",
+            desc = "Set both position 1 and position 2 to your current location"
+    )
+    @Logging(POSITION)
+    @CommandPermissions("worldedit.selection.pos")
+    public void pos(
+            Actor actor, World world, LocalSession session
+    ) throws WorldEditException {
+        if (!(actor instanceof Locatable)) {
+            actor.print(Caption.of("worldedit.pos.console-require-coords"));
+            return;
+        }
+
+        Location pos = ((Locatable) actor).getBlockLocation().clampY(world.getMinY(), world.getMaxY());
+        BlockVector3 blockPos = pos.toVector().toBlockPoint();
+
+        boolean pos1Set = session.getRegionSelector(world).selectPrimary(blockPos, ActorSelectorLimits.forActor(actor));
+
+        boolean pos2Set = session.getRegionSelector(world).selectSecondary(blockPos, ActorSelectorLimits.forActor(actor));
+
+        if (pos1Set && pos2Set) {
+            session.getRegionSelector(world).explainPrimarySelection(actor, session, blockPos);
+            session.getRegionSelector(world).explainSecondarySelection(actor, session, blockPos);
+        }
+    }
+
+    @Command(
             name = "/pos1",
             aliases = "/1",
             desc = "Set position 1"
