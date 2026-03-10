@@ -22,7 +22,7 @@ public class FabricQueueHandler extends QueueHandler {
         return asyncOverride;
     }
 
-    @Override
+/*    @Override
     public void run() {
         try {
             long start = System.currentTimeMillis();
@@ -48,7 +48,7 @@ public class FabricQueueHandler extends QueueHandler {
         } catch (Exception e) {
             LOGGER.error("Failed to run QueueHandler", e);
         }
-    }
+    }*/
 
     @Override
     public void startUnsafe(final boolean parallel) {
@@ -62,6 +62,11 @@ public class FabricQueueHandler extends QueueHandler {
         if (parallel) {
             asyncOverride = false;
         }
+    }
+
+    public void shutdown() {
+        asyncOverride = false;
+        shutdownExecutors();
     }
 
 }

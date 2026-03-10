@@ -551,4 +551,10 @@ public abstract class QueueHandler implements Trimable, Runnable {
         return forkJoinPoolSecondary;
     }
 
+    // fabric start
+    protected void shutdownExecutors() {
+        blockingExecutor.shutdownNow();
+    }
+    // fabric end
+
 }

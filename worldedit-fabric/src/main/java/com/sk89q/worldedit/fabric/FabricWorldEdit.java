@@ -20,8 +20,11 @@
 package com.sk89q.worldedit.fabric;
 
 import com.fastasyncworldedit.core.Fawe;
+import com.fastasyncworldedit.core.queue.implementation.QueueHandler;
 import com.fastasyncworldedit.core.util.TaskManager;
 import com.fastasyncworldedit.fabric.FabricFawe;
+import com.fastasyncworldedit.fabric.FabricQueueHandler;
+import com.fastasyncworldedit.fabric.FabricTaskManager;
 import com.fastasyncworldedit.fabric.adapter.FabricFaweAdapter;
 import com.mojang.brigadier.CommandDispatcher;
 import com.sk89q.worldedit.LocalSession;
@@ -43,9 +46,7 @@ import com.sk89q.worldedit.util.lifecycle.Lifecycled;
 import com.sk89q.worldedit.util.lifecycle.SimpleLifecycled;
 import com.sk89q.worldedit.world.biome.BiomeCategory;
 import com.sk89q.worldedit.world.biome.BiomeType;
-import com.sk89q.worldedit.world.biome.BiomeTypes;
 import com.sk89q.worldedit.world.block.BlockCategory;
-import com.sk89q.worldedit.world.block.BlockType;
 import com.sk89q.worldedit.world.entity.EntityType;
 import com.sk89q.worldedit.world.generation.ConfiguredFeatureType;
 import com.sk89q.worldedit.world.generation.StructureType;
@@ -94,7 +95,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -328,6 +328,12 @@ public class FabricWorldEdit implements ModInitializer {
 
     private void onStopServer(MinecraftServer minecraftServer) {
         //fawe start
+        if (TaskManager.taskManager() instanceof FabricTaskManager taskManager) {
+            taskManager.shutdown();
+        }
+        if (Fawe.instance().getQueueHandler() instanceof FabricQueueHandler queueHandler) {
+            queueHandler.shutdown();
+        }
         Fawe.instance().onDisable();
         Fawe.reset();
         //fawe end

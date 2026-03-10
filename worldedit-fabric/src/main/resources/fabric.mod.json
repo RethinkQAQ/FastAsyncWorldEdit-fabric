@@ -1,6 +1,6 @@
 {
     "schemaVersion": 1,
-    "id": "fastasyncworldedit",
+    "id": "worldedit",
     "version": "${version}",
 
     "name": "FastAsyncWorldEdit",
