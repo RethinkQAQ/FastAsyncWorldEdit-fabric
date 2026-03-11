@@ -1,3 +1,15 @@
+# Before you use this fork
+
+>Note: Because I am a newbie, a lot of the code in the repository is written by AI. I try to reference Bukkit's implementation 
+> as much as possible, but I still can't guarantee that the code is perfect.
+
+1. If you don't like AI or are against AI code, please don't use this fork repository
+2. The repository will not submit a pull request to the upstream repository
+3. If you encounter bugs when using this fork project, please report the issue to this repository first.
+4. Currently, this warehouse only implements version 1.21(.1). Other versions: Maybe if I interest in it, maybe not. I don't know yet.
+5. Forge or NeoForge? No, I don't know much about Forge mod development
+6. run `./gradlew build` to build the project, and the mod jar file will be in `worldedit-fabric/build/libs/` directory.
+
 # FastAsyncWorldEdit
 [![Join us on Discord](https://img.shields.io/discord/268444645527126017.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/intellectualsites)
 [![bStats Servers](https://img.shields.io/bstats/servers/1403)](https://bstats.org/plugin/bukkit/FastAsyncWorldEdit/1403)

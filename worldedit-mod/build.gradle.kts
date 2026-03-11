@@ -109,10 +109,10 @@ tasks.register<Jar>("jar") {
         exclude("org/enginehub/linbus/")
         exclude("net/kyori/examination/")
         // Exclude worldedit-core
-        exclude {
+/*        exclude {
             val pathString = it.relativePath.pathString
             pathString.startsWith("com/sk89q/worldedit/") && !pathString.startsWith("com/sk89q/worldedit/neoforge/")
-        }
+        }*/
         // Questionable excludes. So far the two files from each jar are the same.
         exclude("defaults/worldedit.properties")
         exclude("pack.mcmeta")

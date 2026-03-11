@@ -1,3 +1,4 @@
+import org.gradle.kotlin.dsl.maven
 import kotlin.system.exitProcess
 
 pluginManagement {
@@ -68,7 +69,7 @@ listOf("bukkit", "core", "cli", "fabric").forEach {
     include("worldedit-libs:$it")
     include("worldedit-$it")
 }
-include("worldedit-mod")
+//include("worldedit-mod")
 include("worldedit-libs:core:ap")
 
 

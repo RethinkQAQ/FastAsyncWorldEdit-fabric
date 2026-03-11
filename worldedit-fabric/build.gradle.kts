@@ -65,8 +65,7 @@ dependencies {
     "implementation"("org.xerial:sqlite-jdbc:3.47.1.0")
     "include"("org.xerial:sqlite-jdbc:3.47.1.0")
 
-    "implementation"("com.zaxxer:SparseBitSet:1.3")
-    "include"("com.zaxxer:SparseBitSet:1.3")
+    "implementation"(libs.sparsebitset)
 }
 
 configure<BasePluginExtension> {
@@ -89,8 +88,16 @@ tasks.named<ShadowJar>("shadowJar") {
         relocate("net.royawesome.jlibnoise", "com.sk89q.worldedit.jlibnoise")
 
         include(dependency("org.antlr:antlr4-runtime"))
-        include(dependency("com.sk89q.lib:jlibnoise"))
+        include(dependency(libs.jlibnoise))
         include(dependency(libs.parallelgzip))
+        include(dependency(libs.zstd))
+        include(dependency(libs.sparsebitset))
+        include(dependency(libs.snakeyaml))
+        include(dependency(libs.fastutil))
+
+//        include(project(":worldedit-core"))
+//        include(project(":worldedit-libs:core"))
+//        include(project(":worldedit-libs:fabric"))
     }
 }
 
